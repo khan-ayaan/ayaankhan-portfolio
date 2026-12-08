@@ -541,6 +541,12 @@ body.no-3d .hero__glow { display: block; }
   white-space: nowrap;
 }
 .project__download { margin-top: 1rem; }
+.project__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
 
 .project__tags {
   list-style: none;
