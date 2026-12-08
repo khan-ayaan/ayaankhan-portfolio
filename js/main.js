@@ -230,7 +230,7 @@
     "font-size: 28px; font-weight: bold; color: #e9e9ec;"
   );
   console.log(
-    "%cSnooping in the console? Respect. That's how it starts.\n→ github.com/ayaan-software1",
+    "%cSnooping in the console? Respect. That's how it starts.\n→ github.com/khan-ayaan",
     "font-size: 13px; color: #9a9aa3; line-height: 1.6;"
   );
   console.log(

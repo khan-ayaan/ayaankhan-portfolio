@@ -36,7 +36,7 @@ test('JSON-LD describes the site owner as a Person', () => {
   assert.equal(person.name, 'Ayaan Khan');
   assert.equal(person.url, `${SITE}/`);
   assert.ok(person.description.length > 20);
-  assert.ok(person.sameAs.includes('https://github.com/ayaan-software1'));
+  assert.ok(person.sameAs.includes('https://github.com/khan-ayaan'));
   assertResolves(person.image, 'JSON-LD image');
 });
 

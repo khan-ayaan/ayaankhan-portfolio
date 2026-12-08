@@ -24,7 +24,7 @@ python -m http.server 8000
    git add .
    git commit -m "Portfolio v1"
    git branch -M main
-   git remote add origin https://github.com/ayaan-software1/ayaankhan.dev.git
+   git remote add origin https://github.com/khan-ayaan/ayaankhan.dev.git
    git push -u origin main
    ```
 2. Repo → **Settings → Pages** → Source: *Deploy from a branch* → `main` / `/ (root)`.
@@ -33,7 +33,7 @@ python -m http.server 8000
 4. At your DNS provider for `ayaankhan.dev`:
    - Apex `A` records → `185.199.108.153`, `185.199.109.153`,
      `185.199.110.153`, `185.199.111.153`
-   - Optional `www` `CNAME` record → `ayaan-software1.github.io`
+   - Optional `www` `CNAME` record → `khan-ayaan.github.io`
 
 ## Structure
 
