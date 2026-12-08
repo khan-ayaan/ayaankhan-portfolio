@@ -118,7 +118,7 @@ test('index.html.md mirrors the homepage content', () => {
   assert.equal(sections.length, 5);
   for (const s of sections) assert.ok(md.includes(`\n## ${s}\n`), `Markdown missing section ${s}`);
   const projects = [...html.matchAll(/<h3 class="project__title"><button[^>]*>([^<]+)<\/button><\/h3>/g)].map((m) => m[1]);
-  assert.equal(projects.length, 6);
+  assert.equal(projects.length, 7);
   for (const p of projects) assert.ok(md.includes(`\n### ${p}\n`), `Markdown missing project ${p}`);
   for (const [, url] of md.matchAll(/\]\((https:\/\/ayaankhan\.dev[^)]*)\)|<(https:\/\/ayaankhan\.dev[^>]*)>/g)) {
     if (url) assertResolves(url, 'index.html.md');
@@ -133,7 +133,7 @@ test('every local href/src/srcset in index.html points at a real file', () => {
 
 test('project accordions: toggle inside the heading, body hidden until found', () => {
   const cards = html.split('<article class="project').slice(1);
-  assert.equal(cards.length, 6);
+  assert.equal(cards.length, 7);
   for (const card of cards) {
     assert.match(card, /<h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">/);
     assert.match(card, /<div class="project__body-inner" hidden="until-found">/);
