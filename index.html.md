@@ -53,6 +53,16 @@ Source: [github.com/khan-ayaan/trio](https://github.com/khan-ayaan/trio)
 
 Tags: Claude Code, PowerShell, AI workflows
 
+### Holm
+
+An open-source, Dynamic Island-style notch for Windows and Linux. I'm a contributor.
+
+Holm sits at the top of your screen: hover to control music, see downloads and messages as they arrive, check the weather, jot a note, or drop a file on it to send it to a nearby device. It's on the Microsoft Store and open source under Apache 2.0. I contribute to it alongside its maintainers.
+
+Website: <https://holmnotch.ch> · Source: [github.com/ademerci/Holm](https://github.com/ademerci/Holm)
+
+Tags: C#, .NET, Avalonia, Open source
+
 ### Escape the Gym
 
 A pixel-art game in Python: collect 100 power, dodge three gym monsters, escape. Free to download and play.
