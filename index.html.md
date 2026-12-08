@@ -89,14 +89,6 @@ An automated email summarizer built with Claude Cowork that reads through my inb
 
 Tags: Claude Cowork, Gmail, Automation
 
-### Prayer Times Widget
-
-An iOS home-screen widget showing today's prayer times for Zurich.
-
-Written in JavaScript with Scriptable. Fetches prayer times for Zurich, caches them for offline use, and highlights the next prayer with a countdown, so you see it at a glance right on your home screen.
-
-Tags: Scriptable, JavaScript, iOS
-
 ## Skills
 
 No framework-of-the-week collection. These are the tools I actually build with:
