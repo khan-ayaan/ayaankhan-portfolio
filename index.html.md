@@ -33,6 +33,26 @@ Off the keyboard, you'll find me at John Reed lifting, or training toward an Iro
 
 ## Projects
 
+### Oratis
+
+A slide editor that runs in your browser. No account, no build step, and your decks never leave your device.
+
+Text, shapes, pictures, tables and charts, with undo for everything, five themes and slide transitions. Present full screen or with a presenter view (next slide, notes, timer) in a second window. Export to PDF, PNG or a file that imports back in. Decks save to your browser as you work. Built with Trio, my three-AI workflow, and free software under the GPL.
+
+Try it: <https://trio.ayaankhan.dev> · Source: [github.com/khan-ayaan/oratis](https://github.com/khan-ayaan/oratis)
+
+Tags: JavaScript, IndexedDB, Cloudflare
+
+### Trio
+
+One coding job split across three AI tools, each doing the part it's cheapest or best at.
+
+Claude Code plans, writes the briefs and signs off. Google's Antigravity writes the code. OpenAI's Codex reviews it, takes over bugs that get stuck and draws the images. Briefs are files, not chat, and neither worker can commit, push or delete anything. Trio is two Claude Code skills plus a PowerShell helper, and a build log records who did what, mistakes included.
+
+Source: [github.com/khan-ayaan/trio](https://github.com/khan-ayaan/trio)
+
+Tags: Claude Code, PowerShell, AI workflows
+
 ### Escape the Gym
 
 A pixel-art game in Python: collect 100 power, dodge three gym monsters, escape. Free to download and play.
@@ -50,14 +70,6 @@ A web deep-dive into Glattbrugg, the place I grew up. There's more to it than th
 A static site documenting my hometown: the spots that matter, the people, and what living next to an airport actually feels like. Built to practice layout, typography and storytelling on the web.
 
 Tags: HTML, CSS, JavaScript
-
-### Screen Time Reality Check
-
-Turns your weekly screen time into uncomfortably honest numbers.
-
-Enter your weekly screen time and it tells you what that adds up to over a year: books unread, runs not run and hours of sleep lost. A small tool with a big guilt trip, built in vanilla JS.
-
-Tags: JavaScript, CSS
 
 ### Gmail Digest Bot
 

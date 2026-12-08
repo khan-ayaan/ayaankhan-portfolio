@@ -35,7 +35,7 @@
         "name": "Ayaan Khan · Software Developer in Zurich",
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
-        "dateModified": "2026-11-19"
+        "dateModified": "2026-12-08"
       },
       {
         "@type": "Person",
@@ -229,6 +229,47 @@
         <div class="projects">
 
           <article class="project reveal magnetic-card">
+            <div class="project__thumb project__thumb--light" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__head">
+              <div>
+                <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Oratis</button></h3>
+                <p class="project__oneliner">A slide editor that runs in your browser. No account, no build step, and your decks never leave your device.</p>
+              </div>
+              <span class="project__chevron" aria-hidden="true">↓</span>
+            </div>
+            <div class="project__body">
+              <div class="project__body-inner" hidden="until-found">
+                <p>Text, shapes, pictures, tables and charts, with undo for everything, five themes and slide transitions. Present full screen or with a presenter view (next slide, notes, timer) in a second window. Export to PDF, PNG or a file that imports back in. Decks save to your browser as you work. Built with Trio, my three-AI workflow, and free software under the GPL.</p>
+                <div class="project__links">
+                  <a class="btn btn--ghost magnetic" href="https://trio.ayaankhan.dev" target="_blank" rel="noopener noreferrer">Try it live ↗</a>
+                  <a class="btn btn--ghost magnetic" href="https://github.com/khan-ayaan/oratis" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                </div>
+                <ul class="project__tags"><li>JavaScript</li><li>IndexedDB</li><li>Cloudflare</li></ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="project reveal magnetic-card">
+            <div class="project__thumb project__thumb--light" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__head">
+              <div>
+                <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Trio</button></h3>
+                <p class="project__oneliner">One coding job split across three AI tools, each doing the part it's cheapest or best at.</p>
+              </div>
+              <span class="project__chevron" aria-hidden="true">↓</span>
+            </div>
+            <div class="project__body">
+              <div class="project__body-inner" hidden="until-found">
+                <p>Claude Code plans, writes the briefs and signs off. Google's Antigravity writes the code. OpenAI's Codex reviews it, takes over bugs that get stuck and draws the images. Briefs are files, not chat, and neither worker can commit, push or delete anything. Trio is two Claude Code skills plus a PowerShell helper, and a build log records who did what, mistakes included.</p>
+                <div class="project__links">
+                  <a class="btn btn--ghost magnetic" href="https://github.com/khan-ayaan/trio" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                </div>
+                <ul class="project__tags"><li>Claude Code</li><li>PowerShell</li><li>AI workflows</li></ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="project reveal magnetic-card">
             <!-- Gameplay GIF; reduced-motion visitors get a still frame instead -->
             <div class="project__thumb" aria-hidden="true"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym.gif" alt="" width="768" height="432" loading="lazy"></picture></div>
             <div class="project__head">
@@ -261,23 +302,6 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>A static site documenting my hometown: the spots that matter, the people, and what living next to an airport actually feels like. Built to practice layout, typography and storytelling on the web.</p>
                 <ul class="project__tags"><li>HTML</li><li>CSS</li><li>JavaScript</li></ul>
-              </div>
-            </div>
-          </article>
-
-          <article class="project reveal magnetic-card">
-            <div class="project__thumb" aria-hidden="true"><img src="img/project-screentime.webp" alt="" width="1280" height="720" loading="lazy"></div>
-            <div class="project__head">
-              <div>
-                <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Screen Time Reality Check</button></h3>
-                <p class="project__oneliner">Turns your weekly screen time into uncomfortably honest numbers.</p>
-              </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
-            </div>
-            <div class="project__body">
-              <div class="project__body-inner" hidden="until-found">
-                <p>Enter your weekly screen time and it tells you what that adds up to over a year: books unread, runs not run and hours of sleep lost. A small tool with a big guilt trip, built in vanilla JS.</p>
-                <ul class="project__tags"><li>JavaScript</li><li>CSS</li></ul>
               </div>
             </div>
           </article>
