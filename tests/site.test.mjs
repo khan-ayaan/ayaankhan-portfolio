@@ -72,7 +72,12 @@ test('sitemap.xml is a valid urlset whose lastmod matches the page', () => {
   const lastmods = [...xml.matchAll(/<lastmod>([^<]+)<\/lastmod>/g)].map((m) => m[1]);
   assert.deepEqual(locs, [`${SITE}/`]);
   assert.equal(lastmods.length, locs.length);
-  for (const d of lastmods) assert.match(d, /^\d{4}-\d{2}-\d{2}$/);
+  // Full ISO 8601 datetime with offset: Search Console flags a bare date as
+  // "Invalid datetime value for dateModified" on the ProfilePage.
+  for (const d of lastmods) {
+    assert.match(d, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/);
+    assert.ok(!Number.isNaN(Date.parse(d)), `unparseable lastmod ${d}`);
+  }
   const page = jsonLd()['@graph'].find((n) => n['@type'] === 'ProfilePage');
   assert.equal(page.dateModified, lastmods[0], 'bump sitemap lastmod and ProfilePage dateModified together');
 });
