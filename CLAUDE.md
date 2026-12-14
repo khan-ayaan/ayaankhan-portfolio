@@ -82,7 +82,7 @@ When extension-based screenshots fail (frozen renderer), `chrome.exe --headless=
 
 - `index.html.md` — Markdown twin of the homepage (linked via `<link rel="alternate" type="text/markdown">`). **When you change visible content in `index.html`, update it too**; `tests/site.test.mjs` checks sections and project titles match.
 - `llms.txt` (llmstxt.org format, with a "When to use this site" section), `sitemap.xml`, `Sitemap:` line in `robots.txt`.
-- JSON-LD `@graph` (WebSite, ProfilePage, Person with contactPoint + PostalAddress) in the `index.html` head. When content changes, bump `ProfilePage.dateModified` and the sitemap `<lastmod>` together (a test enforces they match).
+- JSON-LD `@graph` (WebSite, ProfilePage, Person with contactPoint + PostalAddress) in the `index.html` head. When content changes, bump `ProfilePage.dateModified` and the sitemap `<lastmod>` together (a test enforces they match). Both must be a full ISO 8601 datetime with offset (`2026-12-08T00:00:00+01:00`), never a bare date — Search Console flags that as an invalid datetime.
 - `404.html` — served by Pages for every missing path, so all its URLs are root-absolute.
 - `.nojekyll` — stops Jekyll so `.md` files are served raw as `text/markdown`. Don't remove.
 - `edge/worker.js` — Cloudflare Worker for `Accept: text/markdown` negotiation (homepage → `index.html.md`, Markdown 404 bodies, `Vary: Accept`). GitHub Pages can't do this itself; the worker only takes effect if the domain is proxied through Cloudflare and deployed with `edge/wrangler.toml`. Keep its 404 text in sync with `404.html`.
