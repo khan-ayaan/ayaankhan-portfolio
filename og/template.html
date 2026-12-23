@@ -1,10 +1,13 @@
 <!DOCTYPE html>
 <!--
   Source for ../og-image.png (the link-preview image, 1200x630).
-  Everything important sits in the centre 630x630 square: WhatsApp Desktop
-  and some other apps show only a centre-cropped square thumbnail.
-  Regenerate after editing:
-    chrome --headless=new --hide-scrollbars --window-size=1200,630
+  The ring is the site's own engine (../js/ascii-bg.js), not a copy: with
+  reduced motion on, it draws one still frame, the same one every time.
+  Everything important sits in the centre square: WhatsApp Desktop and some
+  other apps show only a centre-cropped square thumbnail.
+  Regenerate after editing this file or the look of the ring (one line):
+    chrome --headless=new --hide-scrollbars --force-prefers-reduced-motion
+           --window-size=1200,630
            --virtual-time-budget=5000 --screenshot=og-image.png og/template.html
   Then bump the ?v= on og:image/twitter:image in index.html so apps refetch it.
 -->
@@ -13,68 +16,41 @@
 <meta charset="UTF-8">
 <meta name="robots" content="noindex">
 <title>OG image template</title>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500&display=block" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body { width: 1200px; height: 630px; overflow: hidden; }
-  body {
-    position: relative;
-    color: #f2f2f4;
-    font-family: "Space Grotesk", sans-serif;
-    /* Soft light behind the mark, fading into pure black */
-    background:
-      radial-gradient(circle at 600px 270px, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.025) 250px, transparent 430px),
-      #000;
-    display: flex; flex-direction: column; align-items: center;
-  }
+  html, body { width: 1200px; height: 630px; overflow: hidden; background: #0b0b0e; }
 
-  .kicker {
-    margin-top: 62px;
-    font-weight: 500; font-size: 22px;
-    letter-spacing: 0.34em; text-transform: uppercase;
-    color: #8a8a93;
-    padding-left: 0.34em; /* optically centre the letter-spaced line */
-  }
+  /* The engine puts the ring at 56% of .hero's width. This box is wider than
+     the picture and shifted left, so that point lands in the middle. */
+  .hero { position: absolute; top: 0; left: -164px; width: 1364px; height: 630px; }
+  #ascii-bg { position: absolute; inset: 0; width: 100%; height: 100%; }
 
-  .mark {
-    width: 330px; height: 330px;
-    margin-top: 8px;
-    filter: drop-shadow(0 0 30px rgba(255, 255, 255, 0.25));
-  }
+  /* The engine expects its canvas at the page's left edge, so the area it
+     keeps clear is marked by this box, moved right by the same 164px. */
+  .quiet { position: absolute; left: 640px; bottom: 34px; width: 580px; height: 226px; }
 
-  .roles {
-    margin-top: -6px;
-    font-weight: 700; font-size: 40px; letter-spacing: -0.02em;
-    white-space: nowrap;
+  /* The engine reads .hero__kicker to place the horizon just above the text */
+  .text {
+    position: absolute; left: 164px; bottom: 38px; width: 1200px;
+    display: grid; justify-items: center;
+    color: #e9e9ec; text-align: center;
+    font-family: "Space Grotesk", sans-serif; font-weight: 500;
   }
-  .roles .dim { color: #55555e; }
-
-  .url {
-    position: absolute; bottom: 40px;
-    font-weight: 500; font-size: 20px; letter-spacing: 0.1em;
-    color: #9a9aa3;
-  }
-
-  /* Wide-card framing: thin rules that fade toward the centre */
-  .rule { position: absolute; top: 315px; width: 200px; height: 1px; }
-  .rule--l { left: 60px;  background: linear-gradient(to right, transparent, rgba(255,255,255,0.3)); }
-  .rule--r { right: 60px; background: linear-gradient(to left,  transparent, rgba(255,255,255,0.3)); }
+  .hero__kicker { font-size: 23px; line-height: 1.3; color: #a2a2ab; }
+  .name { font-size: 106px; line-height: 1; letter-spacing: -0.055em; color: #fff; white-space: nowrap; }
+  .line { margin-top: 14px; font-size: 27px; line-height: 1.35; }
 </style>
 </head>
 <body>
-  <p class="kicker">Ayaan Khan · Zurich</p>
-
-  <!-- AK ligature (same geometry as favicon.svg and the nav logo) -->
-  <svg class="mark" viewBox="0 0 64 64" aria-hidden="true">
-    <defs><clipPath id="c"><rect x="0" y="14" width="64" height="36"/></clipPath></defs>
-    <path clip-path="url(#c)" d="M15 50 L31 14 L31 50 M20.8 37 H31 L49 14 M38.2 27.8 L49 50" fill="none" stroke="#f2f2f4" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/>
-  </svg>
-
-  <p class="roles">Cofounder. Developer. <span class="dim">@ Google.</span></p>
-
-  <p class="url">ayaankhan.dev</p>
-
-  <div class="rule rule--l"></div>
-  <div class="rule rule--r"></div>
+  <div class="hero">
+    <div class="quiet" data-quiet></div>
+    <div class="text">
+      <p class="hero__kicker">ayaankhan.dev</p>
+      <p class="name">Ayaan Khan</p>
+      <p class="line">Cofounder of Avtoris.<br>Software engineering apprentice at Google.</p>
+    </div>
+  </div>
+  <script src="../js/ascii-bg.js"></script>
 </body>
 </html>

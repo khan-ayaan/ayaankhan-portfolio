@@ -94,7 +94,7 @@ Got a project or a question? My inbox is open. Or hit me up if you want to go fo
 - **Business (Avtoris):** [ayaan.khan@avtoris.studio](mailto:ayaan.khan@avtoris.studio)
 - **GitHub:** [github.com/khan-ayaan](https://github.com/khan-ayaan)
 - **Avtoris:** [avtoris.studio](https://avtoris.studio)
-- **Contact form:** <https://ayaankhan.dev/#contact> (sent via Formspree; requires the sender's explicit consent)
+- **Contact form:** <https://ayaankhan.dev/#contact> (a postcard; sent via Formspree; requires the sender's explicit consent)
 
 ## Legal & Privacy
 

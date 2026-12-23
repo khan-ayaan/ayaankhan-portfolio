@@ -230,9 +230,9 @@ body.no-field .hero__glow { display: block; }
 
 /* Supporting copy follows the name in */
 @media (prefers-reduced-motion: no-preference) {
-  .hero__kicker, .hero__foot, .nav { animation: heroIn 1.2s var(--ease-out) backwards; }
-  .hero__kicker { animation-delay: 0.35s; }
-  .hero__foot { animation-delay: 0.75s; }
+  .hero__kicker, .hero__foot, .nav { animation: heroIn 0.8s var(--ease-out) backwards; }
+  .hero__kicker { animation-delay: 0.1s; }
+  .hero__foot { animation-delay: 0.3s; }
 }
 @keyframes heroIn { from { opacity: 0; transform: translateY(1rem); } }
 
