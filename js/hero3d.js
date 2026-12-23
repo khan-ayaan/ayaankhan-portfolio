@@ -25,7 +25,7 @@
     return;
   }
 
-  import("https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js")
+  import("https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.min.js")
     .then(init)
     .catch(() => document.body.classList.add("no-3d"));
 
@@ -168,6 +168,9 @@
     const dimState = { v: 1 };
 
     function tick() {
+      // The game dialog covers the page: leave the GPU to it
+      if (document.body.classList.contains("game-open")) return;
+
       const dt = Math.min(clock.getDelta(), 0.05);
       const t = clock.elapsedTime;
 

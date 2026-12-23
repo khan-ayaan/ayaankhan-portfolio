@@ -42,8 +42,8 @@
 
     document.addEventListener("mouseover", (e) => {
       locked = e.target.closest(lockTargets);
-      // A project toggle's click area is its whole head, so frame that
-      if (locked && locked.matches(".project__toggle")) locked = locked.closest(".project__head");
+      // A project toggle's click area is its whole card, so frame that
+      if (locked && locked.matches(".project__toggle")) locked = locked.closest(".project");
       frame.classList.toggle("is-locked", !!locked);
       dot.classList.toggle("is-locked", !!locked);
     });
@@ -68,6 +68,11 @@
       }
       if (pressed) { tw *= 0.88; th *= 0.88; }
 
+      requestAnimationFrame(trail);
+      // Settled: skip the style writes, which would relayout the frame
+      if (Math.abs(tx - box.x) + Math.abs(ty - box.y) +
+          Math.abs(tw - box.w) + Math.abs(th - box.h) < 0.1) return;
+
       const k = 1 - Math.exp(-dt / (locked ? 0.08 : 0.06));
       box.x += (tx - box.x) * k;
       box.y += (ty - box.y) * k;
@@ -76,7 +81,6 @@
       frame.style.width = `${box.w}px`;
       frame.style.height = `${box.h}px`;
       frame.style.transform = `translate(${box.x - box.w / 2}px, ${box.y - box.h / 2}px)`;
-      requestAnimationFrame(trail);
     })(lastTrail);
 
     /* ---------- Magnetic pull ---------- */
@@ -188,6 +192,19 @@
     });
     // Find-in-page already removed `hidden`; mirror it into the card state
     inner.addEventListener("beforematch", () => setOpen(true));
+  });
+
+  /* ---------- Escape the Gym, playable ----------
+     The game module, its art and its font load on demand. Hovering or
+     focusing a Play button fetches the module early, so the click is instant. */
+  document.querySelectorAll("[data-play-gym]").forEach((btn) => {
+    const load = () => import("./gym.js");
+    const warm = () => { load().catch(() => {}); };
+    btn.addEventListener("pointerenter", warm, { once: true });
+    btn.addEventListener("focus", warm, { once: true });
+    btn.addEventListener("click", () => {
+      load().then((m) => m.openGym()).catch((err) => console.warn("Game failed to load:", err));
+    });
   });
 
   /* ---------- Links to #legal open the footer's Legal & Privacy ---------- */

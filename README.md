@@ -43,7 +43,10 @@ css/style.css     dark theme, custom cursor, tooltips, reveal styles
 js/main.js        cursor + magnetic hover, GSAP scroll reveals, accordions, form
 js/hero-text.js   particle text effect on the hero name (desktop only)
 js/hero3d.js      Three.js wireframe hero (desktop only; gradient fallback elsewhere)
-img/              project thumbnails (16:9 screenshots; Escape the Gym is a gameplay GIF)
+js/ascii-bg.js    WebGL ASCII field behind the page (desktop only)
+js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
+img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
+fonts/            Press Start 2P for the game, with its OFL licence
 downloads/        downloadable files (escape-the-gym.zip, the pygame game)
 favicon.svg       favicon
 CNAME             custom domain for GitHub Pages
