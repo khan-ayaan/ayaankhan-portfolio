@@ -3,8 +3,8 @@
    The heading is cut into small square tiles. Each tile shows its
    own piece of the rendered text, so with every tile at home the
    name is pixel-identical to normal type. Near the cursor they
-   scatter, then spring back. The name never animates in: it is
-   readable from the first frame while the ring is built behind it.
+   scatter, then spring back. The tiles never animate in: the plain
+   heading shows until they are built, also during the intro.
 
    Drawn as WebGL points on a canvas over the <h1>. The real text
    stays in the DOM for layout and screen readers.
@@ -101,8 +101,6 @@
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
-  heading.appendChild(canvas);
-
   let dpr = 1, tile = TILE, count = 0;
   let home = new Float32Array(0);    // x, y
   let state = new Float32Array(0);   // offset x, y, opacity, -
@@ -111,7 +109,9 @@
   let lastTime = 0;
   let clientX = -1e4, clientY = -1e4;
 
+  const inIntro = () => document.documentElement.classList.contains("intro");
   function build() {
+    if (inIntro() || gl.isContextLost()) return;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     const box = heading.getBoundingClientRect();
     const cs = getComputedStyle(heading);
@@ -120,6 +120,8 @@
     canvas.style.left = canvas.style.top = `${-PAD}px`;
     canvas.style.width = `${w}px`;
     canvas.style.height = `${h}px`;
+    // Only now: an empty canvas that grows later counts as a layout shift
+    if (!canvas.isConnected) heading.append(canvas);
     const W = canvas.width = Math.round(w * dpr);
     const H = canvas.height = Math.round(h * dpr);
     tile = Math.max(3, Math.round(TILE * dpr));
@@ -276,5 +278,9 @@
   Promise.race([loaded, new Promise((done) => setTimeout(done, 2000))])
     .catch(() => {})
     .then(() => document.fonts.ready)
+    // During the intro (js/ascii-bg.js) the heading is still on its way. Building
+    // takes a few frames' time, so not in the moment it lands either.
+    .then(() => inIntro() && new Promise((done) =>
+      window.addEventListener("intro:done", () => setTimeout(done, 700), { once: true })))
     .then(build);
 })();
