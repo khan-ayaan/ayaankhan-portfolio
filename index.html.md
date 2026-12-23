@@ -8,7 +8,7 @@ This is the Markdown version of <https://ayaankhan.dev/>. Guidance for AI agents
 
 Born in India, raised in Zurich since I was 9. I switch between **German, Swiss German, English, and Hindi/Urdu** without thinking about it. Code's just the fifth language.
 
-Currently finishing my Basisjahr at BBC, learning how to build great things before the real one starts. Next up is a Software Engineering apprenticeship (**Applikationsentwickler EFZ**) at **Google**.
+I'm a software engineering apprentice at **Google** (Applikationsentwickler EFZ). The first year is basic training at BBC. From 2027 I build at Google.
 
 On the side, I'm cofounder of [Avtoris](https://avtoris.studio). We help small businesses build their digital infrastructure, starting with a website that actually works for them.
 
@@ -16,12 +16,11 @@ I'm also a contributor to [Holm](https://holmnotch.ch), an open source notch for
 
 Off the keyboard, you'll find me at John Reed lifting, or training toward an Ironman.
 
+- **Work:** Google · Software engineering apprentice
 - **Base:** Zurich, Switzerland
 - **Languages:** German, Swiss German, English, Hindi/Urdu
-- **Now:** Basisjahr @ BBC
 - **Building:** [Avtoris](https://avtoris.studio) · Cofounder
 - **Open source:** [Holm](https://github.com/ademerci/Holm) · Contributor
-- **Next:** EFZ @ Google
 
 ## Timeline
 
@@ -29,7 +28,7 @@ Off the keyboard, you'll find me at John Reed lifting, or training toward an Iro
 - **Since 08.2026:** Cofounded [Avtoris](https://avtoris.studio), building websites for small businesses
 - **Now:** Basisjahr @ BBC Altstetten, getting ready for the Google apprenticeship
 - **Since 11.2026:** Contributor to [Holm](https://holmnotch.ch), an open source notch for Windows
-- **Next year:** @ Google building for billions
+- **2027:** @ Google building for billions
 
 ## Projects
 
@@ -72,14 +71,6 @@ Holm sits at the top of your screen: hover to control music, see downloads and m
 Website: <https://holmnotch.ch> · Source: [github.com/ademerci/Holm](https://github.com/ademerci/Holm)
 
 Tags: C#, .NET, Avalonia, Open source
-
-### Inside Glattbrugg
-
-A website that dives deep into Glattbrugg, the place I grew up. There's more to it than the flight path.
-
-A static site documenting my hometown: the spots that matter, the people, and what living next to an airport actually feels like. Built to practice layout, typography and storytelling on the web.
-
-Tags: HTML, CSS, JavaScript
 
 ### Gmail Digest Bot
 

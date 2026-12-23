@@ -1,7 +1,8 @@
 /* ============================================================
    Talking to Ayaan
-   1. The contact form is a letter with blanks. While you fill it
-      in, the text next to it answers (sendable without any of it).
+   1. The contact form is the text side of a postcard. While you
+      fill it in, the figure on the picture side (js/postcard.js)
+      answers and acts along. It can be sent without any of it.
    2. The closing scene: the ring is written in the letters of a
       name. Type yours and it is rebuilt out of it. A name from the
       letter is used too, so that ring is already waiting.
@@ -12,8 +13,10 @@
 (() => {
   "use strict";
 
-  const ring = (name, build) =>
-    window.dispatchEvent(new CustomEvent("ring:name", { detail: { name, build } }));
+  // build: raise the ring again now. show: have the name standing there later
+  const ring = (name, how) =>
+    window.dispatchEvent(new CustomEvent("ring:name", { detail: { name, ...how } }));
+  const act = (mood) => window.dispatchEvent(new CustomEvent("postcard", { detail: { mood } }));
   const firstName = (value) => (value.trim().split(/\s+/)[0] || "").slice(0, 18);
 
   /* ---------- Closing scene ---------- */
@@ -28,10 +31,10 @@
   }
   if (maker) {
     // The letters change while you type, the button builds it from scratch
-    makerName.addEventListener("input", () => ring(makerName.value, false));
+    makerName.addEventListener("input", () => ring(makerName.value, {}));
     maker.addEventListener("submit", (e) => {
       e.preventDefault();
-      ring(makerName.value, true);
+      ring(makerName.value, { build: true });
       own(firstName(makerName.value));
       makerName.blur();       // phones: put the keyboard away, it covers the ring
     });
@@ -41,7 +44,6 @@
   const form = document.getElementById("contact-form");
   const status = document.getElementById("form-status");
   const answer = document.getElementById("contact-answer");
-  const face = document.querySelector(".face");
   if (!form || !status) return;
 
   const { name, email, message } = form.elements;
@@ -52,6 +54,8 @@
     "A run": "A run? I'm in. Tell me which weekend and where.",
     "Just saying hi": "No reason needed. Hi is enough.",
   };
+
+  const MOODS = { "A website": "website", "An idea": "idea", "A run": "run", "Just saying hi": "wave" };
 
   let sent = false;
   function reply() {
@@ -86,12 +90,21 @@
     if (e.target === name && makerName) {
       makerName.value = name.value;
       own(firstName(name.value));
-      ring(name.value, false);
+      ring(name.value, { show: true });
     }
   });
-  // The face looks at the field you're in
-  form.addEventListener("focusin", (e) => { if (face) face.dataset.look = e.target.name || ""; });
-  form.addEventListener("focusout", () => { if (face) face.dataset.look = ""; });
+  // He waves at a new name, reads along while you write, and otherwise does
+  // whatever you want to talk about
+  let writing;
+  form.addEventListener("input", (e) => {
+    form.classList.remove("is-sent");
+    clearTimeout(writing);
+    const topic = MOODS[form.elements.topic.value];
+    if (e.target === message) act("read");
+    else if (e.target.name === "topic") act(topic);
+    else if (e.target === name && !topic) act(name.value.trim() ? "wave" : "idle");
+    if (e.target === message || e.target === name) writing = setTimeout(() => act(topic || "idle"), 3500);
+  });
 
   /* ---------- Sending (Formspree, AJAX) ---------- */
   form.addEventListener("submit", async (e) => {
@@ -110,7 +123,11 @@
       sent = true;
       clearTimeout(speaking);
       if (answer) answer.textContent = reply();
-      if (face) face.querySelector("u").textContent = "\u203f";     // a smile
+      clearTimeout(writing);
+      act("sent");
+      const date = document.getElementById("postmark-date");
+      if (date) date.textContent = new Date().toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" });
+      form.classList.add("is-sent");
       form.reset();
       status.textContent = "Merci! Your message is on its way. 🚀";
       status.classList.add("is-success");

@@ -44,6 +44,7 @@ js/main.js        smooth scroll, title reveals, phone menu, accordions
 js/ascii-bg.js    ASCII engine: the great ring, dunes and contour lines (whole page on desktop, hero and footer on phones)
 js/hero-text.js   hero name that scatters near the cursor (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
+js/postcard.js    the ASCII Zürich on the contact postcard
 js/contact.js     contact form that answers, and "build the ring from your name" at the end
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
 js/feedback.js    notes on the page itself, only with ?feedback in the address (loaded on demand)

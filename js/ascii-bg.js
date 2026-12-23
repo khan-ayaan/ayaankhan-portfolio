@@ -108,6 +108,8 @@
     uniform mat3  uRing[RINGS];
     uniform vec4  uQuiet[QUIET];
     uniform float uMargin;           // how far around text the field fades
+    uniform sampler2D uWord;         // the visitor's name, one texel per cell
+    uniform float uBanner;           // how much of it stands, 0..1
     uniform vec3  uRipple[RIPPLES];  // xy, age in seconds
     out vec4 result;
 
@@ -346,6 +348,26 @@
       }
       if (sand >= 0.0) { lum = max(sand * hush, land * 0.5); dir = sandDir; }
 
+      /* A visitor's name in front of the ring: solid letters with a side
+         wall, in a dark clearing. They come up from left to right. */
+      float solid = 0.0;
+      if (uBanner > 0.0) {
+        float go = smoothstep(0.0, 0.12, uBanner * 1.35 - 0.95 * P.x / uView.x - 0.25 * seed);
+        ivec2 last = textureSize(uWord, 0) - 1;
+        float word = texelFetch(uWord, min(at, last), 0).r;
+        float wall = 0.0, near = 0.0;
+        for (int i = 1; i < 3; i++) wall = max(wall, texelFetch(uWord, clamp(at + ivec2(-i, i), ivec2(0), last), 0).r);
+        for (int i = -4; i < 5; i++) for (int j = -2; j < 3; j++) near = max(near, texelFetch(uWord, clamp(at + ivec2(i, j), ivec2(0), last), 0).r);
+        lum *= mix(1.0, 0.55, uBanner) * (1.0 - 0.97 * near * go);
+        lum = max(lum, 0.24 * wall * go);
+        float shine = exp(-pow((P.x + P.y * 0.5) / uView.x * 6.0 - mod(uTime * 1.1, 14.0), 2.0) * 3.0);
+        lum = mix(lum, 0.80 + 0.35 * shine, word * go);
+        // White hot while it is being set
+        lum += word * go * (1.0 - go) * 2.0;
+        if (max(word, wall) * go > 0.1) dir = 0.0;
+        solid = word * go;
+      }
+
       /* Construction: loose characters stream in from everywhere and
          speed up towards the ring that is being built */
       if (uSwarm.x > 0.01 && sand < 0.0 && body < 0.0) {
@@ -381,6 +403,7 @@
       follow = max(follow, 1.0 - hush);       // no afterglow behind text
       lum = mix(prev.r, lum, follow);
       if (land < 0.02 && body < 0.0 && sand < 0.0) dir = 0.0;
+      if (solid > 0.45) dir = 5.0;            // always the heaviest letter
 
       result = vec4(lum, dir / 8.0, max(heat, 0.0), 1.0);
     }
@@ -407,14 +430,14 @@
       if (f.r < 0.02) { result = vec4(uPaper, 1.0); return; }
       int dir = int(f.g * 8.0 + 0.5);
       float lum = min(f.r, 1.0);
-      int glyph = dir > 0
+      int glyph = dir == 5 ? ${RAMP.length - 1} : dir > 0
         ? ${RAMP.length - 1} + dir
         : int(texelFetch(uInk, ivec2(int(lum * ${LUT - 1}.0 + 0.5), 0), 0).r * 255.0 + 0.5);
       // Written in a visitor's name: it runs along every row, shifted a
       // little from row to row, and brightness comes from the shade alone
       if (uName > 0 && dir == 0 && lum > 0.2) glyph = ${RAMP.length + LINES.length} + (cell.x + cell.y * 3) % uName;
       float ink = texelFetch(uAtlas, ivec2(glyph * uCellPx.x + inside.x, inside.y), 0).r;
-      float shade = dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
+      float shade = dir == 5 ? lum : dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
       result = vec4(mix(uPaper, uType, ink * shade), 1.0);
     }
   `;
@@ -439,7 +462,7 @@
   let field, glyphs;
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uCore", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
+      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uCore", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
     glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
@@ -460,6 +483,7 @@
   }
   const atlasTex = texture(1);
   const inkTex = texture(2);
+  const wordTex = texture(3);
   const buffers = [0, 1].map(() => ({ tex: texture(0), fbo: gl.createFramebuffer() }));
 
   // Draw every glyph at cell size, measure its ink, and build the lookup
@@ -541,6 +565,7 @@
     });
     gl.useProgram(field.program);
     gl.uniform1i(field.uPrev, 0);
+    gl.uniform1i(field.uWord, 3);
     gl.uniform2f(field.uView, viewW, viewH);
     gl.uniform2f(field.uCell, cw / dpr, ch / dpr);
     gl.uniform1f(field.uMargin, viewW < 600 ? 28 : viewW < 1100 ? 60 : 90);
@@ -642,6 +667,7 @@
       const r = el.getBoundingClientRect();
       return { x0: r.left, x1: r.right, y0: r.top + y, y1: r.bottom + y };
     });
+    drawWord();
   }
 
   const smooth = (t) => t * t * (3 - 2 * t);
@@ -737,6 +763,39 @@
   const pointer = { x: -9999, y: -9999, lastX: -9999, lastY: -9999, stir: 0, leanX: 0, leanY: 0, seen: false };
   const ripples = Array.from({ length: RIPPLES }, () => ({ x: 0, y: 0, at: -99 }));
   let nextRipple = 0;
+
+  /* ---------------- A name in the sky ---------------- */
+  let word = "", banner = 0;      // the text, and how much of it stands
+  function drawWord() {
+    if (!word) return;
+    const skyline = (1 - (roams ? POSES.finale : hosted).dune) * viewH;
+    const c = document.createElement("canvas");
+    c.width = cols;
+    c.height = rows;
+    const x = c.getContext("2d");
+    x.fillStyle = "#000";
+    x.fillRect(0, 0, cols, rows);
+    x.setTransform(cols / viewW, 0, 0, rows / viewH, 0, 0);
+    // One line, or one word per line, whichever gets bigger letters
+    const font = (size) => { x.font = `700 ${size}px "Space Grotesk", sans-serif`; };
+    font(100);
+    const fit = (lines) => Math.min(viewW * 0.86 / Math.max(...lines.map((l) => x.measureText(l).width)) * 100,
+      skyline * 0.58 / (lines.length * 0.86));
+    // A hair space between the letters keeps them apart at this resolution
+    const airy = (l) => [...l].join("\u200a");
+    const lines = [[airy(word)], word.split(" ").map(airy)].sort((a, b) => fit(b) - fit(a))[0];
+    const size = fit(lines);
+    font(size);
+    x.fillStyle = "#fff";
+    x.textAlign = "center";
+    x.textBaseline = "alphabetic";
+    lines.forEach((l, i) => x.fillText(l, viewW / 2, skyline * 0.55 + size * (0.35 + (i - (lines.length - 1) / 2) * 0.86)));
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, wordTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
   let awakeUntil = 0;             // full frame rate until then, 30 fps after
 
   /* ---------------- Frame ---------------- */
@@ -806,6 +865,10 @@
     gl.uniform1f(field.uTime, time);
     gl.uniform1f(field.uDt, live ? dt : 1);
     gl.uniform1f(field.uReveal, reveal);
+    // The name only stands in the closing scene, once the mark is gone
+    const there = word && current.logo < 0.05 && (roams ? y > maxScroll - viewH * 0.4 : host === finale);
+    banner = Math.min(Math.max(banner + (there ? dt / 1.6 : -dt / 0.4), 0), 1);
+    gl.uniform1f(field.uBanner, banner);
     gl.uniform1f(field.uScroll, y);
     gl.uniform1f(field.uTerrain, current.terrain);
     gl.uniform4f(field.uPointer, pointer.lastX, viewH - pointer.lastY, pointer.x, viewH - pointer.y);
@@ -963,7 +1026,9 @@
     gl.uniform1i(glyphs.uName, visitor.length);
     buildAtlas(...atlasCell);
     awakeUntil = performance.now() + 2500;
+    if (detail.build || detail.show || !letters) { word = visitor.join("").trim(); drawWord(); }
     if (!detail.build) return;
+    banner = 0;
     rebuilt = true;
     buildClock = 0;
     born = performance.now() - INTRO * 1000;    // the backdrop itself stays lit

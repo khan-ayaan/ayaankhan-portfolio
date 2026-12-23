@@ -199,6 +199,10 @@
     });
   });
 
+  /* ---------- The footer's year ---------- */
+  const year = document.getElementById("year");
+  if (year) year.textContent = new Date().getFullYear();
+
   /* ---------- Links to #legal open the footer's Legal & Privacy ---------- */
   const legal = document.getElementById("legal");
   document.querySelectorAll('a[href="#legal"]').forEach((link) => {

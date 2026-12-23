@@ -123,7 +123,7 @@ test('index.html.md mirrors the homepage content', () => {
   assert.equal(sections.length, 5);
   for (const s of sections) assert.ok(md.includes(`\n## ${s}\n`), `Markdown missing section ${s}`);
   const projects = [...html.matchAll(/<h3 class="project__title"><button[^>]*>([^<]+)<\/button><\/h3>/g)].map((m) => m[1]);
-  assert.equal(projects.length, 6);
+  assert.equal(projects.length, 5);
   for (const p of projects) assert.ok(md.includes(`\n### ${p}\n`), `Markdown missing project ${p}`);
   for (const [, url] of md.matchAll(/\]\((https:\/\/ayaankhan\.dev[^)]*)\)|<(https:\/\/ayaankhan\.dev[^>]*)>/g)) {
     if (url) assertResolves(url, 'index.html.md');
@@ -138,7 +138,7 @@ test('every local href/src/srcset in index.html points at a real file', () => {
 
 test('project accordions: toggle inside the heading, body hidden until found', () => {
   const cards = html.split('<article class="project').slice(1);
-  assert.equal(cards.length, 6);
+  assert.equal(cards.length, 5);
   for (const card of cards) {
     assert.match(card, /<h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">/);
     assert.match(card, /<div class="project__body-inner" hidden="until-found">/);
@@ -156,12 +156,12 @@ test('versioned CDN scripts carry Subresource Integrity', () => {
 
 test('decoding images sit in a .frame, and effect scripts load', () => {
   const imgs = [...html.matchAll(/<img [^>]*data-decode[^>]*>/g)];
-  assert.equal(imgs.length, 7, 'portrait + 6 projects');
+  assert.equal(imgs.length, 6, 'portrait + 5 projects');
   for (const m of imgs) {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
   }
-  for (const f of ['ascii-bg', 'hero-text', 'decode', 'contact', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
 });
 
 test('every ASCII pose belongs to an element on the page', () => {
