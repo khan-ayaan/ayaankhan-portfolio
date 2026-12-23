@@ -227,6 +227,9 @@ body.no-field .hero__glow { display: block; }
 .hero__inner { position: relative; width: 100%; }
 
 .hero__kicker {
+  width: fit-content;
+  background: var(--bg);
+  box-shadow: 0 0 0.75rem 0.3rem var(--bg); /* keeps the sphere's ring off the text on phones */
   font-size: 1.05rem;
   margin-bottom: 0.4rem;
 }
