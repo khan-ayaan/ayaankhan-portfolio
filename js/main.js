@@ -1,6 +1,7 @@
 /* ============================================================
    Ayaan Khan — portfolio interactions
-   Custom cursor · magnetic hover · GSAP reveals · accordions
+   Smooth scroll · section title reveals · current section ·
+   phone menu · accordions · form
    ============================================================ */
 (() => {
   "use strict";
@@ -11,105 +12,65 @@
     (navigator.userAgentData && navigator.userAgentData.mobile === false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Custom cursor (pointer devices only) ---------- */
-  if (desktopClass && !reducedMotion) {
-    // Viewfinder cursor: an instant dot plus four corner brackets. The
-    // brackets trail the pointer as a small square, and over anything
-    // interactive they glide out and lock onto that element's edges.
-    const dot = document.getElementById("cursor-dot");
-    const frame = document.getElementById("cursor-frame");
+  const hasGSAP = !!(window.gsap && window.ScrollTrigger);
+  if (hasGSAP) gsap.registerPlugin(ScrollTrigger);
 
-    const IDLE = 26;   // bracket square around the pointer (px)
-    const PAD = 8;     // breathing room around a locked element (px)
-    const lockTargets = "a, button, summary, .magnetic-card, .tooltip, input, textarea";
-
-    let mouseX = -100, mouseY = -100;
-    const box = { x: -100, y: -100, w: IDLE, h: IDLE };  // frame centre + size
-    let locked = null;
-    let pressed = false;
-
-    // Only hide the native cursor once we know where the real one is
-    window.addEventListener("mousemove", () => {
-      document.body.classList.add("has-cursor");
-    }, { once: true, passive: true });
-
-    window.addEventListener("mousemove", (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      // Dot snaps to the cursor instantly
-      dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%, -50%)`;
-    }, { passive: true });
-
-    document.addEventListener("mouseover", (e) => {
-      locked = e.target.closest(lockTargets);
-      // A project toggle's click area is its whole card, so frame that
-      if (locked && locked.matches(".project__toggle")) locked = locked.closest(".project");
-      frame.classList.toggle("is-locked", !!locked);
-      dot.classList.toggle("is-locked", !!locked);
+  /* ---------- Smooth scrolling (desktop-class only) ----------
+     Lenis eases the wheel and still scrolls the real page, so keyboard,
+     find-in-page and ScrollTrigger all keep working. Touch stays native. */
+  let lenis = null;
+  if (desktopClass && !reducedMotion && window.Lenis && hasGSAP) {
+    lenis = new Lenis({
+      lerp: 0.11,
+      anchors: { offset: 0 },
+      // The game dialog and its backdrop never scroll the page behind them
+      prevent: (node) => !!(node.closest && node.closest("dialog")),
     });
-    window.addEventListener("mousedown", () => { pressed = true; });
-    window.addEventListener("mouseup", () => { pressed = false; });
-
-    // Frame eases toward the pointer square, or the locked element's rect
-    // (re-read every frame, so it follows magnetic pulls and scrolling).
-    // Time-based smoothing so the feel doesn't change with frame rate.
-    let lastTrail = performance.now();
-    (function trail(now) {
-      const dt = Math.min((now - lastTrail) / 1000, 0.1) || 0.016;
-      lastTrail = now;
-
-      let tx = mouseX, ty = mouseY, tw = IDLE, th = IDLE;
-      if (locked && locked.isConnected) {
-        const r = locked.getBoundingClientRect();
-        tx = r.left + r.width / 2;
-        ty = r.top + r.height / 2;
-        tw = r.width + PAD * 2;
-        th = r.height + PAD * 2;
-      }
-      if (pressed) { tw *= 0.88; th *= 0.88; }
-
-      requestAnimationFrame(trail);
-      // Settled: skip the style writes, which would relayout the frame
-      if (Math.abs(tx - box.x) + Math.abs(ty - box.y) +
-          Math.abs(tw - box.w) + Math.abs(th - box.h) < 0.1) return;
-
-      const k = 1 - Math.exp(-dt / (locked ? 0.08 : 0.06));
-      box.x += (tx - box.x) * k;
-      box.y += (ty - box.y) * k;
-      box.w += (tw - box.w) * k;
-      box.h += (th - box.h) * k;
-      frame.style.width = `${box.w}px`;
-      frame.style.height = `${box.h}px`;
-      frame.style.transform = `translate(${box.x - box.w / 2}px, ${box.y - box.h / 2}px)`;
-    })(lastTrail);
-
-    /* ---------- Magnetic pull ---------- */
-    const attachMagnet = (el, strength) => {
-      el.addEventListener("mousemove", (e) => {
-        const r = el.getBoundingClientRect();
-        const relX = e.clientX - (r.left + r.width / 2);
-        const relY = e.clientY - (r.top + r.height / 2);
-        gsap.to(el, {
-          x: relX * strength,
-          y: relY * strength,
-          duration: 0.4,
-          ease: "power2.out",
-        });
-      });
-      el.addEventListener("mouseleave", () => {
-        gsap.to(el, { x: 0, y: 0, duration: 0.7, ease: "elastic.out(1, 0.4)" });
-      });
-    };
-
-    document.querySelectorAll(".magnetic").forEach((el) => attachMagnet(el, 0.35));
-    document.querySelectorAll(".magnetic-card").forEach((el) => attachMagnet(el, 0.06));
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
   }
 
   /* ---------- Scroll-triggered reveals ---------- */
-  if (window.gsap && window.ScrollTrigger && !reducedMotion) {
-    gsap.registerPlugin(ScrollTrigger);
-
+  if (hasGSAP && !reducedMotion) {
     const pendingReveals = new Map();
+
+    // Section titles rise letter by letter out of a clip instead of fading.
+    // Screen readers and find-in-page get the whole word.
+    const letters = new Map();
+    document.querySelectorAll(".section__title.reveal").forEach((title) => {
+      const word = title.lastChild;
+      const text = word.textContent.trim();
+      const spoken = document.createElement("span");
+      spoken.className = "sr-only";
+      spoken.textContent = text;
+      const clip = document.createElement("span");
+      clip.className = "rise";
+      clip.setAttribute("aria-hidden", "true");
+      clip.append(...[...text].map((c) => {
+        const s = document.createElement("span");
+        s.textContent = c;
+        return s;
+      }));
+      word.replaceWith(spoken, clip);
+      letters.set(title, [...clip.children]);
+    });
+
+    const hide = (el) => {
+      if (letters.has(el)) gsap.set(letters.get(el), { yPercent: 115 });
+      else gsap.set(el, { opacity: 0, y: 32 });
+    };
+    const settle = (el) => {
+      if (letters.has(el)) gsap.set(letters.get(el), { yPercent: 0, overwrite: true });
+      else gsap.set(el, { opacity: 1, y: 0, overwrite: "auto" });
+    };
+    const reveal = (el) => {
+      if (letters.has(el)) {
+        gsap.to(letters.get(el), { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.035, overwrite: true });
+      } else {
+        gsap.to(el, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", overwrite: "auto" });
+      }
+    };
 
     const showInstantly = (el) => {
       const st = pendingReveals.get(el);
@@ -117,11 +78,11 @@
         st.kill();
         pendingReveals.delete(el);
       }
-      gsap.set(el, { opacity: 1, y: 0, overwrite: "auto" });
+      settle(el);
     };
 
     gsap.utils.toArray(".reveal").forEach((el) => {
-      gsap.set(el, { opacity: 0, y: 28 });
+      hide(el);
       const st = ScrollTrigger.create({
         trigger: el,
         start: "top 92%",
@@ -133,13 +94,7 @@
             showInstantly(el);
           } else {
             pendingReveals.delete(el);
-            gsap.to(el, {
-              opacity: 1,
-              y: 0,
-              duration: 0.6,
-              ease: "power3.out",
-              overwrite: "auto",
-            });
+            reveal(el);
           }
         },
       });
@@ -163,6 +118,43 @@
         });
       });
     });
+  }
+
+  /* ---------- Current section in the nav ---------- */
+  const navLinks = new Map([...document.querySelectorAll(".nav__links a")]
+    .map((a) => [document.querySelector(a.getAttribute("href")), a]));
+  if ("IntersectionObserver" in window) {
+    const here = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const link = navLinks.get(e.target);
+        if (e.isIntersecting) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    navLinks.forEach((_, section) => { if (section) here.observe(section); });
+  }
+
+  /* ---------- Phone menu ---------- */
+  const nav = document.querySelector(".nav");
+  const menu = document.querySelector(".nav__menu");
+  if (nav && menu) {
+    const behind = [document.querySelector("main"), document.querySelector(".footer")];
+    const setMenu = (open) => {
+      nav.classList.toggle("is-open", open);
+      menu.setAttribute("aria-expanded", String(open));
+      menu.textContent = open ? "Close" : "Menu";
+      document.documentElement.style.overflow = open ? "hidden" : "";
+      behind.forEach((el) => { el.inert = open; });
+    };
+    menu.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !nav.classList.contains("is-open")) return;
+      setMenu(false);
+      menu.focus();
+    });
+    // Turned to landscape or resized to desktop: the menu no longer exists
+    window.matchMedia("(min-width: 761px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
   }
 
   /* ---------- Project accordions ----------

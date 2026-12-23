@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Personal portfolio for ayaankhan.dev — a one-page static site (hero, about, timeline, projects, skills, contact). No build step, no package manager. Plain HTML/CSS/JS; GSAP + ScrollTrigger and Three.js come from the jsDelivr CDN.
+Personal portfolio for ayaankhan.dev — a one-page static site (hero, about, timeline, projects, skills, contact). No build step, no package manager. Plain HTML/CSS/JS; GSAP + ScrollTrigger and Lenis (smooth scrolling) come from the jsDelivr CDN.
 
 ## Developing
 
@@ -21,22 +21,23 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 ## Architecture
 
 - `index.html` — all content and markup. Sections are anchored (`#about`, `#timeline`, `#projects`, `#skills`, `#contact`) and numbered in their titles (01–05).
-- `js/main.js` — one IIFE: custom cursor + magnetic hover, scroll reveals (see below), project accordions, AJAX Formspree submission.
-- `js/hero-text.js` — particle text for the hero name (see below).
-- `js/hero3d.js` — the 3D rings object and its scroll-driven journey (see below). Dynamically imports Three.js as an ES module only on desktop-class devices; otherwise adds `no-3d` to `<body>`, which shows a CSS gradient fallback instead.
-- `js/ascii-bg.js` — full-page WebGL ASCII-glyph noise field behind everything (`#ascii-bg`, `z-index: -2`); swells and ripples around the cursor, drifts with scroll. Raw WebGL, self-contained, same motion gates. Two passes: the noise renders once per glyph cell into a tiny texture, then a cheap full-screen pass looks up the glyphs. Keep per-cell maths in the first pass; doing it per pixel cost about 11× the GPU time.
+- `js/ascii-bg.js` — the ASCII engine: the armillary sphere and contour lines behind the whole page (see below). Raw WebGL2, self-contained.
+- `js/hero-text.js` — the hero name, cut into tiles that fly in and scatter near the cursor (see below).
+- `js/decode.js` — `img[data-decode]` inside a `.frame` starts as ASCII and resolves into the photo once, on first view.
+- `js/main.js` — one IIFE: Lenis, custom cursor + magnetic hover, scroll reveals (see below), About lead, current section in the nav, phone menu, project accordions, AJAX Formspree submission.
 - `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
-- `css/style.css` — dark monochrome theme, custom cursor, tooltips, reveal/accordion styles.
-- `img/` — 16:9 project thumbnails (real screenshots of each project). Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
+- `css/style.css` — dark monochrome theme: very large type, hairlines instead of boxed cards, custom cursor, tooltips, reveal/accordion styles. The picture drift and the timeline line use CSS scroll-driven animations inside `@supports`, so they cost no JS and are simply static elsewhere.
+- `img/` — 16:9 project thumbnails (real screenshots of each project), shown in 16:9 frames so nothing is cropped. Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
 - `downloads/` — files visitors can download. `escape-the-gym.zip` is the pygame game (code, assets, README, requirements, the font's `OFL.txt`; no `leaderboard.json`, which holds classmates' names). Its size is quoted in the card's link text and in `index.html.md`; update both if the zip changes.
 - `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`; edit the template and regenerate with the command in its header comment rather than editing the PNG.
 
 Conventions that span files:
 
-- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), the Devicon skill logos (brand colors), and project thumbnails — which are held to the palette by a `grayscale(1)` filter at rest that releases to full color on card hover. Don't introduce color accents.
-- **Motion gates**: every effect (custom cursor, particle text, 3D, ASCII field) is gated behind a "desktop-class" check — `(pointer: fine)` **or** `navigator.userAgentData.mobile === false` — plus no `prefers-reduced-motion`; the 3D additionally requires `innerWidth >= 768` at load. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
+- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), and the skill logos and project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover (thumbnails also while their card is open, since phones have no hover). Don't introduce color accents.
+- **Motion gates**: every running effect (smooth scroll, custom cursor, tile text, ASCII engine) is gated behind a "desktop-class" check — `(pointer: fine)` **or** `navigator.userAgentData.mobile === false` — plus no `prefers-reduced-motion`. An inline script in the `index.html` head applies the same test and sets `html.fx`, which CSS uses. Everyone else gets one still ASCII frame in the hero. One-off reveals (GSAP reveals, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
 - **Behavior classes**: `.magnetic` / `.magnetic-card` opt into magnetic hover, `.reveal` into scroll-triggered fade-in, `.tooltip` + `data-tip` renders a CSS tooltip.
-- Script order in `index.html` matters: GSAP + ScrollTrigger CDN scripts, then `main.js`, then `hero-text.js`, then `hero3d.js` (hero3d assumes GSAP globals exist; hero-text is self-contained).
+- **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 6 can be near the viewport at once (`QUIET`).
+- Script order in `index.html` matters: the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other three scripts are self-contained.
 
 ## Project accordions
 
@@ -48,43 +49,45 @@ A port of the pygame original in `downloads/escape-the-gym.zip`: same room, art 
 
 - `createGame()` is the whole simulation and must stay DOM-free: `tests/gym.test.mjs` runs it in Node. If the Python game's numbers change, change them here and in the test.
 - Scores live in memory only. The privacy text promises no local storage, so don't persist them without changing that text.
-- While the dialog is open, `body.game-open` pauses the ASCII field and the 3D rings, and hides the custom cursor (it can't reach the top layer; the dialog uses the native one).
+- While the dialog is open, `body.game-open` pauses the ASCII engine, and hides the custom cursor (it can't reach the top layer; the dialog uses the native one).
 - Touch controls show on phones, and on touchscreen laptops only after the screen is touched (same UA-CH reason as the motion gates).
 
 ## Third-party scripts
 
-The GSAP `<script>` tags are version-pinned with SRI (`integrity` sha384 + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"`); a test enforces it. When bumping GSAP, recompute both hashes from the new files (`openssl dgst -sha384 -binary f.min.js | openssl base64 -A`) or the scripts are blocked and every effect dies. A `<meta name="referrer" content="strict-origin-when-cross-origin">` is the document-wide baseline.
+The GSAP and Lenis `<script>` tags are version-pinned with SRI (`integrity` sha384 + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"`); a test enforces it. When bumping one, recompute its hash from the new file (`openssl dgst -sha384 -binary f.min.js | openssl base64 -A`) or the scripts are blocked and every effect dies. A `<meta name="referrer" content="strict-origin-when-cross-origin">` is the document-wide baseline.
 
 ## Reveal system (don't regress this)
 
-`.reveal` elements are set to opacity 0 by JS and revealed by per-element once-only ScrollTriggers. Two guards prevent a full-screen black flash that plain `gsap.from` reveals caused:
+`.reveal` elements are set to opacity 0 by JS and revealed by per-element once-only ScrollTriggers. Section titles are split into letters that rise out of a clip instead (`hide`/`settle`/`reveal` in `main.js` handle both kinds); the whole word stays available to screen readers in an `.sr-only` span. Two guards prevent a full-screen black flash that plain `gsap.from` reveals caused:
 
 1. Clicking any `#`-anchor link synchronously reveals every pending element between the current position and one viewport past the target *before* the smooth scroll starts (frame-rate independent).
 2. On fast manual scrolls (`getVelocity() > 1800`), elements snap visible instead of tweening.
 
 If you touch the reveal code, keep both paths.
 
-## Hero particle text (`js/hero-text.js`)
+## ASCII engine (`js/ascii-bg.js`)
 
-On fine pointers without reduced motion, the `<h1 class="hero__name">` is re-rendered as a dot field: the heading's own computed font is drawn to an offscreen canvas, its alpha channel sampled every 4px into particles, and a bleed-padded overlay canvas (inside the h1, `pointer-events: none`) animates them — the cursor scatters dots within a 90px radius, released dots spring home. The real text stays in the DOM (painted `color: transparent` via `.has-particles`) for layout and screen readers; on touch it remains untouched as the visible static heading.
+One WebGL2 canvas behind everything (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, not `body`, or it would cover the canvas). It draws an armillary sphere, ray-marched and lit, over drifting contour lines.
 
-Constraints:
+- **Two passes.** Pass 1 runs once per character cell (6×11 CSS px, about 20,000 fragments on a laptop) and does all the maths. Pass 2 covers the screen and only copies glyph pixels. Keep per-cell work in pass 1; the same maths per pixel would cost over 100× as much.
+- **Glyphs** are the letters of "Ayaan Khan, Zürich" plus punctuation. The atlas is drawn at the cell's exact device-pixel size (sharp, no filtering), and each glyph's real ink is measured to build an even brightness ramp in whatever monospace font the visitor has.
+- **Pass 1 is a ping-pong buffer**: it reads its own last frame for the afterglow and the cursor's wake. Clicks add ripples.
+- **Scroll journey**: `POSES` holds one pose per section id (position, size, glow, `align` 0 = sphere / 1 = flat orrery, pitch). It holds within a section and moves between them. Section positions are cached and re-measured by a `ResizeObserver`, so opening a card doesn't break it. `finale` is the footer, which gets a tall empty area for the closing scene (`html.fx` only).
+- **Frame rate**: about 60 fps while the page is used, 30 when idle, 0 in hidden tabs and behind the game. If the GPU can't keep up it lowers its own resolution.
+- **Phones and reduced motion** get one still frame inside the hero (`.is-still`), no loop. Without WebGL2, `body.no-field` shows a CSS gradient.
 
-- The initial build runs directly off `document.fonts.ready` — **not** behind `requestAnimationFrame`, which never fires in occluded/background tabs and would leave the heading as plain text there. Only the interaction loop uses rAF (and stops entirely when dots are settled and the cursor is away).
-- Sampling must wait for Space Grotesk (`fonts.ready`), or the dots trace the fallback font.
+## Hero name (`js/hero-text.js`)
 
-## Hero 3D scroll journey
+The `<h1>` is redrawn at the exact position of every character, cut into 4px tiles, and drawn as WebGL points that each show their own piece of the text. With all tiles at home it's identical to normal type. The real text stays in the DOM, painted transparent via `.has-tiles`. The loop stops when tiles are home and the cursor is away.
 
-The `#hero-canvas` is a `position: fixed` overlay (`z-index: -1`, so it weaves behind text). A single scrubbed tween (scrub 1.2) drives a Catmull-Rom spline through waypoints: hero right → About left → Timeline right → Projects left, deliberately pushing partly off-screen at the extremes. Each section entry triggers an eased glow/scale pulse. When Skills enters, the object fades out and `renderer.setAnimationLoop(null)` stops Three.js entirely; scrolling back restores it.
-
-Two hard-won constraints:
-
-- Never kill/rebuild ScrollTriggers during ScrollTrigger's own load-time refresh — it corrupts its internal state. The path build is deferred to `window.load` + a tick for this reason.
-- WebGL ignores line widths (always 1px); the rings are thin `TorusGeometry` meshes, not `Line` objects, for real thickness.
+- Wait for Space Grotesk by name (`document.fonts.load`), or the tiles trace the fallback font.
+- The build runs directly off that promise, **not** in `requestAnimationFrame`, which never fires in occluded tabs. A timeout finishes the intro there too.
+- **A rAF timestamp can be earlier than a `performance.now()` taken before it.** Clamp the first time step at 0. An unclamped one once made the intro clock negative and left the name invisible on some loads.
+- `html.fx` hides the plain name until the tiles exist; CSS shows it after 3 s whatever happens, and `.is-plain` shows it at once when the effect can't run.
 
 ## Verifying in a browser (automation gotcha)
 
-Unfocused/automated Chrome windows throttle `requestAnimationFrame` to ~1fps — or suspend it entirely when occluded — which makes GSAP tweens, scrub smoothing, and ScrollTrigger updates look frozen or broken when they're fine. Reports of "black flash on nav", "smudges near headings", or the orb stuck over content from automated browsing sessions are this artifact. Verify scroll behavior with real clicks/scrolls (which focus the window), and check trigger state via JS (`ScrollTrigger.getAll()`, computed styles) rather than trusting screenshots of mid-animation states.
+Unfocused/automated Chrome windows throttle `requestAnimationFrame` to ~1fps — or suspend it entirely when occluded — which makes GSAP tweens, CSS transitions, scrub smoothing, and ScrollTrigger updates look frozen or broken when they're fine. Reports of "black flash on nav" or half-open cards from automated browsing sessions are this artifact. Verify scroll behavior with real clicks/scrolls (which focus the window), and check trigger state via JS (`ScrollTrigger.getAll()`, computed styles) rather than trusting screenshots of mid-animation states.
 
 When extension-based screenshots fail (frozen renderer), `chrome.exe --headless=new --screenshot=... --window-size=1280,720 --virtual-time-budget=8000 <url>` is a reliable fallback for static captures. Note the hero is `min-height: 100svh`, so tall-window full-page shots show mostly hero; screenshot a minimal test page that links `css/style.css` to inspect a deeper section in isolation.
 

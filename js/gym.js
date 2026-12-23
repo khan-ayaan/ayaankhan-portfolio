@@ -345,7 +345,7 @@ function build() {
 
   const open = async () => {
     if (dialog.open) return;
-    // ascii-bg.js and hero3d.js stop drawing while this class is set
+    // ascii-bg.js stops drawing while this class is set
     document.body.classList.add("game-open");
     dialog.showModal();
     setTouch(matchMedia("(pointer: coarse)").matches && navigator.userAgentData?.mobile !== false);
