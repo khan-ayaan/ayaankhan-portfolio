@@ -24,7 +24,7 @@
    Desktop-class: behind the whole page, changing with every section.
    Phones and tablets: a lighter version (30 fps, fewer cells) that lives
    in the hero and the closing scene only, and stops when off screen.
-   Reduced motion: one still frame in the hero. No WebGL2 at all:
+   Reduced motion or no graphics chip: one still frame in the hero. No WebGL2 at all:
    body.no-field, and CSS shows a plain gradient.
    ============================================================ */
 (() => {
@@ -35,8 +35,6 @@
   const desktopClass = window.matchMedia("(pointer: fine)").matches ||
     (navigator.userAgentData && navigator.userAgentData.mobile === false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const live = !reducedMotion;            // it moves
-  const roams = desktopClass && live;     // it covers the page and follows the scroll
 
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const LINES = "-/|\\";          // contour glyphs: 0, 45, 90, 135 degrees
@@ -51,6 +49,18 @@
   const canvas = document.createElement("canvas");
   canvas.id = "ascii-bg";
   canvas.setAttribute("aria-hidden", "true");
+  const options = { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" };
+  // Without a graphics chip the processor has to draw every frame, which
+  // blocks the whole page. Those visitors get the still picture as well.
+  let gl = canvas.getContext("webgl2", { ...options, failIfMajorPerformanceCaveat: true });
+  const noChip = !gl;
+  if (noChip) {
+    gl = canvas.getContext("webgl2", options);
+    document.documentElement.classList.remove("fx", "fx-lite");
+  }
+  const live = !reducedMotion && !noChip; // it moves
+  const roams = desktopClass && live;     // it covers the page and follows the scroll
+
   const hero = document.querySelector(".hero");
   const finale = document.getElementById("finale");
   // Where the canvas sits. A roaming one is fixed behind the page; the
@@ -59,10 +69,6 @@
   if (roams) document.body.prepend(canvas);
   else { canvas.className = "is-hosted"; host.prepend(canvas); }
 
-  const gl = canvas.getContext("webgl2", {
-    alpha: false, antialias: false, depth: false, stencil: false,
-    powerPreference: "low-power",
-  });
   const giveUp = (why) => {
     if (why) console.warn("ascii-bg disabled:", why);
     canvas.remove();
@@ -910,7 +916,7 @@
   // Legal section. The address bar moving doesn't change svh, so it's quiet.
   const fits = () => canvas.clientWidth === viewW && canvas.clientHeight === viewH;
 
-  /* ---------------- Reduced motion: one still frame ---------------- */
+  /* ---------------- Reduced motion, no graphics chip: one still frame ---------------- */
   if (!live) {
     const still = () => {
       if (!fits()) resize();

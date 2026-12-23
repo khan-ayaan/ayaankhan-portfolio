@@ -38,7 +38,9 @@ test('JSON-LD describes the site owner as a Person', () => {
   assert.equal(person.url, `${SITE}/`);
   assert.ok(person.description.length > 20);
   assert.ok(person.sameAs.includes('https://github.com/khan-ayaan'));
-  assertResolves(person.image, 'JSON-LD image');
+  for (const image of person.image) assertResolves(image, 'JSON-LD image');
+  // Google: structured data has to match what visitors can read
+  for (const { name } of person.worksFor) assert.match(html, new RegExp(`<li><span>\\w+</span>[^\\n]*${name}`), `${name} is not in the About facts`);
 });
 
 test('JSON-LD carries contactPoint and PostalAddress', () => {
@@ -61,7 +63,7 @@ test('JSON-LD @id references all resolve within the graph', () => {
 
 test('head links to the Markdown twin and sitemap', () => {
   assert.match(html, /<link rel="alternate" type="text\/markdown" href="https:\/\/ayaankhan\.dev\/index\.html\.md">/);
-  assert.match(html, /<meta name="robots" content="index, follow">/);
+  assert.match(html, /<meta name="robots" content="index, follow, max-image-preview:large">/);
   assertResolves('/index.html.md', 'alternate link');
 });
 
@@ -146,8 +148,20 @@ test('project accordions: toggle inside the heading, body hidden until found', (
   }
 });
 
+test('pictures are described, links say where they lead', () => {
+  for (const [tag] of html.matchAll(/<img [^>]*data-decode[^>]*>/g)) assert.match(tag, / alt="[^"]{15,}"/, `needs an alt text: ${tag}`);
+  const labels = [...html.matchAll(/<div class="project__links">([\s\S]*?)<\/div>/g)]
+    .flatMap(([, links]) => [...links.matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((m) => m[1]));
+  assert.ok(labels.length >= 5);
+  assert.equal(new Set(labels).size, labels.length, 'two project links read the same');
+});
+
+test('no script blocks the first paint', () => {
+  for (const [tag] of html.matchAll(/<script [^>]*src=[^>]*>/g)) assert.match(tag, /^<script defer /, tag);
+});
+
 test('versioned CDN scripts carry Subresource Integrity', () => {
-  const scripts = [...html.matchAll(/<script src="https:\/\/[^"]+"[^>]*>/g)].map((m) => m[0]);
+  const scripts = [...html.matchAll(/<script defer src="https:\/\/[^"]+"[^>]*>/g)].map((m) => m[0]);
   assert.ok(scripts.length >= 2);
   for (const tag of scripts) {
     assert.match(tag, / integrity="sha384-[A-Za-z0-9+/]{64}"/, `missing SRI: ${tag}`);
@@ -162,7 +176,7 @@ test('decoding images sit in a .frame, and effect scripts load', () => {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
   }
-  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.match(html, new RegExp(`<script src="js/${f}\\.js\\?v=\\w+"></script>`));
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.match(html, new RegExp(`<script defer src="js/${f}\\.js\\?v=\\w+"></script>`));
 });
 
 test('css and js links carry the fingerprint of the current files', () => {

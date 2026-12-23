@@ -9,7 +9,7 @@
    js/contact.js tells it what's going on with a "postcard" event:
    { mood: "idle" | "wave" | "website" | "idea" | "run" | "read" | "sent" }
    It draws about 15 times a second, only while it is on screen.
-   Reduced motion gets a still picture per mood.
+   Reduced motion and no graphics chip get a still picture per mood.
    ============================================================ */
 (() => {
   "use strict";
@@ -21,7 +21,7 @@
   const m = mirror.getContext("2d");
   if (!g || !m) return;
 
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const SHADES = 7;               // greys the letters are written in
   const FRAME = 66;               // ms
@@ -429,7 +429,12 @@
      On the GPU: writing 8,000 letters a frame with fillText took over
      20 ms and made scrolling stutter. Without WebGL2 the small picture is
      simply shown enlarged. */
-  let gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false });
+  const options = { alpha: false, antialias: false, depth: false };
+  let gl = canvas.getContext("webgl2", { ...options, failIfMajorPerformanceCaveat: true });
+  if (!gl) {
+    gl = canvas.getContext("webgl2", options);
+    if (gl) still = true;   // no graphics chip: a still picture, like reduced motion
+  }
   const flat = gl ? null : canvas.getContext("2d");
   let uniforms = {};
   function setup() {

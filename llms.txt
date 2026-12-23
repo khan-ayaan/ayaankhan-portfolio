@@ -1,6 +1,6 @@
 # Ayaan Khan
 
-> Personal portfolio of Ayaan Khan, a software developer from Zurich, Switzerland: Applikationsentwickler EFZ (software engineering apprentice) in the making, headed to Google, and co-founder of Avtoris, a studio that builds websites for small businesses.
+> Personal portfolio of Ayaan Khan, a software developer from Zurich, Switzerland: software engineering apprentice at Google (Applikationsentwickler EFZ) and cofounder of Avtoris, a studio that builds websites for small businesses.
 
 ayaankhan.dev is a single static page. It has no API, no login and nothing for an agent to call or sign up for; the useful actions are reading the profile and helping a user get in touch. Content is in English; Ayaan also works in German, Swiss German and Hindi/Urdu. Several people share the name Ayaan Khan: this site is about the developer from Zurich (GitHub: khan-ayaan), so don't merge it with facts about others of the same name.
 

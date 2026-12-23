@@ -41,12 +41,12 @@ Conventions that span files:
 - **Motion gates**: an inline script in the `index.html` head sorts visitors into three groups before first paint, and the scripts repeat the same test:
   - `html.fx` — desktop-class: `(pointer: fine)` **or** `navigator.userAgentData.mobile === false`. Gets everything: Lenis, tile text, the ASCII engine behind the whole page.
   - `html.fx-lite` — phones and tablets. The ASCII engine runs only in the hero and the footer; native scrolling, plain hero name.
-  - neither class — `prefers-reduced-motion`. One still ASCII frame in the hero, nothing moves.
+  - neither class — `prefers-reduced-motion`. One still ASCII frame in the hero, nothing moves. Visitors **without a graphics chip** end up here too: `ascii-bg.js` asks for WebGL2 with `failIfMajorPerformanceCaveat`, and if that fails it removes both classes and draws the still frame, because the processor would need about 65 ms per frame and block the page. `hero-text.js` and `postcard.js` make the same check. Google's PageSpeed test runs on such a machine.
 
   One-off reveals (section titles, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
 - **Behavior classes**: `.reveal` opts into the scroll-triggered reveal (only the section titles use it), `.tooltip` + `data-tip` renders a CSS tooltip.
 - **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 10 can be near the viewport at once (`QUIET`); any beyond that are ignored.
-- Script order in `index.html` matters: the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other scripts are self-contained; `contact.js` talks to `ascii-bg.js` and `postcard.js` only through window events.
+- Script order in `index.html` matters (all are `defer`, which keeps the order and never blocks the first paint): the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other scripts are self-contained; `contact.js` talks to `ascii-bg.js` and `postcard.js` only through window events.
 
 ## Project accordions
 
@@ -134,4 +134,13 @@ When extension-based screenshots fail (frozen renderer), `chrome.exe --headless=
 
 ## SEO state
 
-The site is deliberately indexable: `index.html` carries `<meta name="robots" content="index, follow">` (the owner flipped it from `noindex` on 2026-07-12) and robots.txt is permissive. Don't reintroduce `noindex` unless the owner asks.
+The site is deliberately indexable: `index.html` carries `<meta name="robots" content="index, follow, max-image-preview:large">` (the owner flipped it from `noindex` on 2026-07-12) and robots.txt is permissive. Don't reintroduce `noindex` unless the owner asks.
+
+What follows from Google's guides (SEO Starter Guide, the guide to generative AI features, "2026 Marketer's Non-Technical Guide to SEO in AI Search"), read in December 2026:
+
+- **One statement everywhere.** Google's AI answers mix wording from every part of the page, so the role reads the same in the hero, About, Timeline, meta description, JSON-LD, `index.html.md` and `llms.txt`: software engineering apprentice at Google, cofounder of Avtoris. Change it in all of them.
+- **JSON-LD only says what visitors can read** on the page (a test compares `worksFor` with the About facts).
+- **Every project picture has an alt text**, and every project link names its target ("Oratis on GitHub", not "Source on GitHub"). Tests check both.
+- `primaryImageOfPage` points to the portrait, because Google advises against preview pictures with text and `og-image.png` has some. `img/ayaan-khan-square.webp` is the square crop Google asks for next to the original.
+- The letters of the section titles are drawn with CSS (`data-letter`). As real text, Google would read "AboutAbout".
+- Google ignores `llms.txt` and the Markdown twin. They are for other AI tools.

@@ -34,8 +34,8 @@
   const canvas = document.createElement("canvas");
   canvas.className = "hero__name-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
-  if (!gl) return;
+  const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, premultipliedAlpha: true, failIfMajorPerformanceCaveat: true });
+  if (!gl) return;        // also without a graphics chip: the plain heading is faster
 
   const vertexSrc = `
     attribute vec2 home;    // device px, y down

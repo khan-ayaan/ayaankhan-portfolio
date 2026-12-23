@@ -36,7 +36,8 @@
     const pendingReveals = new Map();
 
     // Section titles rise letter by letter out of a clip instead of fading.
-    // Screen readers and find-in-page get the whole word.
+    // Screen readers, find-in-page and search engines get the whole word:
+    // the letters are drawn by CSS, or Google would read "AboutAbout".
     const letters = new Map();
     document.querySelectorAll(".section__title.reveal").forEach((title) => {
       const word = title.lastChild;
@@ -49,7 +50,7 @@
       clip.setAttribute("aria-hidden", "true");
       clip.append(...[...text].map((c) => {
         const s = document.createElement("span");
-        s.textContent = c;
+        s.dataset.letter = c;
         return s;
       }));
       word.replaceWith(spoken, clip);

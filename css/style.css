@@ -280,6 +280,7 @@ button.btn { cursor: pointer; }
 /* main.js splits the word into letters that rise out of this clip */
 .rise { display: inline-flex; overflow: clip; overflow-clip-margin: 0.05em; padding: 0 0.06em 0.16em 0; margin-bottom: -0.16em; }
 .rise > span { display: inline-block; }
+.rise > span::before { content: attr(data-letter); }
 
 .section__lead {
   font-size: clamp(1.25rem, 2vw, 1.75rem);
@@ -297,10 +298,11 @@ button.btn { cursor: pointer; }
   line-height: 1.14;
   letter-spacing: -0.03em;
   max-width: 21em;
+  margin-bottom: clamp(3.5rem, 7vw, 7rem);
 }
 .about__lead strong { font-weight: inherit; }
 
-.github-link { gap: 0.8rem; margin: clamp(1.75rem, 3vw, 3rem) 0 clamp(3.5rem, 7vw, 7rem); padding-left: 1.2rem; }
+.github-link { gap: 0.8rem; margin-top: clamp(2rem, 3vw, 3rem); padding-left: 1.2rem; }
 .github-link img { filter: invert(1); }
 .github-link:hover img { filter: none; }
 
@@ -319,13 +321,13 @@ button.btn { cursor: pointer; }
 .about__portrait img { width: 100%; height: 100%; object-fit: cover; }
 
 .about__text p {
-  font-size: clamp(1.1rem, 1.35vw, 1.3rem);
+  font-size: clamp(1.15rem, 1.45vw, 1.45rem);
   line-height: 1.6;
-  color: var(--muted);
-  max-width: 34em;
-  margin-bottom: 1.4em;
+  max-width: 32em;
+  margin-bottom: 1.2em;
+  text-wrap: pretty;
 }
-.about__text .about__first { color: var(--text); font: 500 clamp(1.4rem, 2vw, 2rem)/1.3 var(--font-head); letter-spacing: -0.02em; text-wrap: balance; }
+.about__text [lang="de"] { hyphens: manual; }
 .about__text strong { color: var(--text); font-weight: 500; }
 .about__link {
   color: var(--text);
