@@ -14,7 +14,9 @@ Open `index.html` directly in a browser, or serve the folder:
 python -m http.server 8000
 ```
 
-Tests (Node's built-in runner, no dependencies): `node --test`. They cover the agent-facing files, `edge/worker.js` and the rules of the browser game.
+Tests (Node's built-in runner, no dependencies): `node --test`. They cover the agent-facing files, `edge/worker.js`, feedback mode and the rules of the browser game.
+
+**After changing anything in `css/` or `js/`, run `node tools/version.mjs`.** It puts a fingerprint of each file behind its link (`style.css?v=…` in `index.html`, `404.html` and the imports in `main.js`). GitHub Pages lets browsers keep files for 10 minutes; without the fingerprint a visitor gets the new page with the old styles right after an update. A test fails if you forget.
 
 Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`. Pushing to `main` publishes the site.
 
@@ -22,19 +24,20 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 
 - `index.html` — all content and markup. Sections are anchored (`#about`, `#timeline`, `#projects`, `#skills`, `#contact`).
 - `js/ascii-bg.js` — the ASCII engine: the great ring (an armillary sphere), dunes and contour lines (see below). Raw WebGL2, self-contained.
-- `js/hero-text.js` — the hero name, cut into tiles that fly in and scatter near the cursor, desktop only (see below).
+- `js/hero-text.js` — the hero name, cut into tiles that scatter near the cursor, desktop only (see below).
 - `js/decode.js` — `img[data-decode]` inside a `.frame` starts as ASCII and resolves into the photo once, on first view.
-- `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions.
-- `js/postcard.js` — the contact form (see below).
+- `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions, the year in the footer.
+- `js/postcard.js` — the living ASCII Zürich on the contact postcard; `js/contact.js` — the letter next to it, sending, and the name form in the footer (see below).
+- `js/feedback.js` — notes on the page itself with `/?feedback` (see below). Loaded on demand.
 - `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
-- `css/style.css` — dark monochrome theme: large type, hairlines instead of boxed cards, one full-width row per project, tooltips, accordion styles. The timeline line uses a CSS scroll-driven animation inside `@supports`, so it costs no JS and is simply static elsewhere.
+- `css/style.css` — dark monochrome theme: large type, hairlines instead of boxed cards, three large projects with a row of small ones below (`.project--small`; the last tile, `.project--more`, is a plain link to GitHub), tooltips, accordion styles. The timeline line uses a CSS scroll-driven animation inside `@supports`, so it costs no JS and is simply static elsewhere.
 - `img/` — 16:9 project thumbnails (real screenshots of each project), shown in 16:9 frames so nothing is cropped. Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
 - `downloads/` — files visitors can download. `escape-the-gym.zip` is the pygame game (code, assets, README, requirements, the font's `OFL.txt`; no `leaderboard.json`, which holds classmates' names). Its size is quoted in the card's link text and in `index.html.md`; update both if the zip changes.
 - `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`, which loads the real `js/ascii-bg.js` in reduced-motion mode (one still frame). Edit the template and regenerate with the command in its header comment rather than editing the PNG, then bump `?v=` in `index.html`. The template relies on the `.hero`, `.hero__kicker` and `data-quiet` hooks and on the hero pose's `x: 0.56`; if those change in the engine, check the image too.
 
 Conventions that span files:
 
-- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), the Devicon skill logos in `img/skills/` (brand colors, self-hosted so no icon CDN has to be named in the privacy text), and the project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover, on keyboard focus and while their card is open (phones have no hover). Don't introduce color accents.
+- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent) and the project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover, on keyboard focus and while their card is open (phones have no hover). The skill logos are one-color shapes from jsDelivr (pinned versions, covered by the privacy text), painted white by a filter: the owner wants them white and in boxes. Don't introduce color accents.
 - **Motion gates**: an inline script in the `index.html` head sorts visitors into three groups before first paint, and the scripts repeat the same test:
   - `html.fx` — desktop-class: `(pointer: fine)` **or** `navigator.userAgentData.mobile === false`. Gets everything: Lenis, tile text, the ASCII engine behind the whole page.
   - `html.fx-lite` — phones and tablets. The ASCII engine runs only in the hero and the footer; native scrolling, plain hero name.
@@ -43,7 +46,7 @@ Conventions that span files:
   One-off reveals (section titles, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
 - **Behavior classes**: `.reveal` opts into the scroll-triggered reveal (only the section titles use it), `.tooltip` + `data-tip` renders a CSS tooltip.
 - **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 10 can be near the viewport at once (`QUIET`); any beyond that are ignored.
-- Script order in `index.html` matters: the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other three scripts are self-contained.
+- Script order in `index.html` matters: the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other scripts are self-contained; `contact.js` talks to `ascii-bg.js` and `postcard.js` only through window events.
 
 ## Project accordions
 
@@ -54,7 +57,7 @@ Each card follows the "custom accordion" pattern from modern-web-guidance (`acco
 A port of the pygame original in `downloads/escape-the-gym.zip`: same room, art (`img/gym/`, copied from the zip), speeds, sight radii and damage. Any `[data-play-gym]` button opens it; `main.js` imports the module on hover/focus/click, so nothing loads until someone wants to play.
 
 - `createGame()` is the whole simulation and must stay DOM-free: `tests/gym.test.mjs` runs it in Node. If the Python game's numbers change, change them here and in the test.
-- Scores live in memory only. The privacy text promises no local storage, so don't persist them without changing that text.
+- Scores live in memory only. The privacy text names the feedback notes as the only local storage, so don't persist them without changing that text.
 - While the dialog is open, `body.game-open` pauses the ASCII engine.
 - Touch controls show on phones, and on touchscreen laptops only after the screen is touched (same UA-CH reason as the motion gates).
 
@@ -80,29 +83,39 @@ One WebGL2 canvas (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, n
 - **Glyphs** are the letters of "Ayaan Khan, Zürich" plus punctuation. The atlas is drawn at the cell's exact device-pixel size (sharp, no filtering), and each glyph's real ink is measured to build an even brightness ramp in whatever monospace font the visitor has.
 - **Pass 1 is a ping-pong buffer**: it reads its own last frame for the afterglow and the cursor's wake. Clicks add ripples.
 - **Construction**: on load the rings are built one by one, inner first, while characters stream in (`CONSTRUCTION`, 1.9 s; the owner found 4.2 s too slow). A pose's `build` (0–1) caps how much stands, which is how the footer rebuilds it with the scroll.
-- **Scroll journey** (desktop-class): `POSES` holds one pose per section id: position, size, glow, `align` (0 = sphere, 1 = flat orrery), `pitch`, `terrain`, camera (`cam` below 1 = inside the rings, `lens`, `rise`), `build`, `dune`. It holds within a section and moves between them: built in the hero, flown into for About, flat for the Timeline, gone behind Projects, rebuilt in the footer (`finale`, via the extra waypoint `gather`). A test checks that every pose has its element.
-- **Hero and footer sizes are fitted, not fixed**: `colossal()` works out `y`, `r` and `dune` from where the text sits, so the horizon is always just above it. It reads `.hero__kicker` and the footer's first `<p>`; keep both.
+- **Scroll journey** (desktop-class): `POSES` holds one pose per section id: position, size, glow, `align` (0 = sphere, 1 = flat orrery), `pitch`, `terrain`, camera (`cam` below 1 = inside the rings, `lens`, `rise`), `build`, `dune`, and `unroll`/`turn`/`logo` (rings opened into lines, their direction, the AK logo). It holds within a section and moves between them: built in the hero, flown into for About, flat for the Timeline and opened into lines while you read down it (waypoint `strand`), gone behind Projects, lines again behind Contact. In the footer the lines form the AK logo (`mark`), which the owner wants to stay for more than one screen of scrolling, then the ring is rebuilt (`gather`, `finale`). A test checks that every pose except the three waypoints has its element.
+- **Hero and footer sizes are fitted, not fixed**: `colossal()` works out `y`, `r` and `dune` from where the text sits, so the horizon is always just above it. It reads `.hero__kicker` and `#ring-form` (or the footer's first `<p>`); keep them.
 - Section positions are cached and re-measured by a `ResizeObserver`, so opening a card doesn't break them. The footer's tall empty area for the closing scene is CSS padding (`.fx` / `.fx-lite`).
-- **Phones and tablets**: the same single canvas is moved into the hero or the footer (`.is-hosted`), whichever is on screen, builds up again there, and stops in between.
+- **Phones and tablets**: the same single canvas is moved into the hero or the footer (`.is-hosted`), whichever is on screen, builds up again there, and stops in between. In the footer it starts as the AK logo and turns into the ring by itself.
 - **Frame rate**: about 60 fps while a desktop page is used, 30 when idle and on phones, 0 in hidden tabs, off screen and behind the game. If the GPU can't keep up it lowers its own resolution.
 - **Reduced motion** gets one still frame inside the hero, no loop. Without WebGL2, `body.no-field` shows a CSS gradient.
 
-## Contact postcard (`js/postcard.js`)
+## Contact postcard (`js/postcard.js`, `js/contact.js`)
 
-The form is a light postcard, the one light surface on the page. It's an ordinary form that also works without JS.
+A white postcard, the one light surface on the page. `.postcard` redefines the color variables, so the normal rules turn into ink on paper. The form is an ordinary form that also works without JS.
 
-- Picking a topic writes its `data-opener` into the message, but only while the field is empty or still holds another opener. Never overwrite what someone typed. An opener without `data-complete` can't be sent unfinished.
-- The send animation runs only after Formspree has accepted the message. On an error the text stays and the status offers a prefilled email. Reduced motion skips straight to the thank you.
+- `js/contact.js` is the letter: the figure's answers in the speech bubble (`#contact-answer`), sending, the postmark, and the name form in the footer. It tells the picture what's going on with a `postcard` event (`{ mood }`: idle, wave, website, idea, run, read, sent).
+- `js/postcard.js` is the picture: Zürich in greys on a tiny canvas, one pixel per character, which a small WebGL2 shader writes as letters. The sky, the clock and the caption follow the real time in Zürich. It draws about 15 times a second and only while on screen; reduced motion gets a still picture per mood; without WebGL2 the small canvas is shown enlarged. Don't go back to `fillText` per letter: it took over 20 ms a frame.
+- The card tilts in with a CSS scroll-driven animation. **Never add `.reveal` to it**: GSAP would bake the tilt into its own transform and the card stays crooked. `#contact` clips sideways, or the tilted card makes the page wider than a phone.
+- "Merci", the paper plane and the postmark come only after Formspree has accepted the message. On an error the text stays in the form.
 - Every field sent must be named in the Legal & Privacy text, and the consent checkbox must stay (see the comment in `index.html`).
+
+## Ring from a name
+
+The footer form (`#ring-form`, shown only where the ring runs) rebuilds the closing ring out of the visitor's name. `js/contact.js` hands it over with a `ring:name` event (`{ name, build, show }`); the name typed in the letter is used too. The engine then writes the whole field in those letters, and `drawWord()` puts the name in huge letters in front of the ring, on one line or one word per line, whichever is bigger. The name never leaves the page.
+
+## Feedback mode (`js/feedback.js`)
+
+`/?feedback` lets the owner click any spot and leave a numbered note, then copy all notes as one text. `main.js` imports it only with that parameter. Notes stay in that browser's local storage and are never sent. It's the site's only storage, and the privacy text says so: keep both in step.
 
 ## Hero name (`js/hero-text.js`)
 
 Desktop-class only; everyone else keeps the plain `<h1>`. It is redrawn at the exact position of every character, cut into 4px tiles, and drawn as WebGL points that each show their own piece of the text. With all tiles at home it's identical to normal type. The real text stays in the DOM, painted transparent via `.has-tiles`. The loop stops when tiles are home and the cursor is away.
 
-- Wait for Space Grotesk by name (`document.fonts.load`), or the tiles trace the fallback font.
-- The build runs directly off that promise, **not** in `requestAnimationFrame`, which never fires in occluded tabs. A timeout finishes the intro there too.
-- **A rAF timestamp can be earlier than a `performance.now()` taken before it.** Clamp the first time step at 0. An unclamped one once made the intro clock negative and left the name invisible on some loads.
-- `html.fx` hides the plain name until the tiles exist; CSS shows it after 3 s whatever happens, and `.is-plain` shows it at once when the effect can't run.
+- The name doesn't animate in: the owner wants it readable from the first frame. The plain text shows until the tiles are built.
+- Wait for Space Grotesk by name (`document.fonts.load`, 2 s at most), or the tiles trace the fallback font.
+- The build runs directly off that promise, **not** in `requestAnimationFrame`, which never fires in occluded tabs.
+- **A rAF timestamp can be earlier than a `performance.now()` taken before it.** Clamp time steps at 0.
 
 ## Verifying in a browser (automation gotcha)
 

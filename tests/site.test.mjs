@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
+import { PAGES, versioned } from '../tools/version.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 // Normalize CRLF: Git for Windows (core.autocrlf) checks these files out with \r\n
@@ -161,7 +162,14 @@ test('decoding images sit in a .frame, and effect scripts load', () => {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
   }
-  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.match(html, new RegExp(`<script src="js/${f}\\.js\\?v=\\w+"></script>`));
+});
+
+test('css and js links carry the fingerprint of the current files', () => {
+  for (const page of PAGES) {
+    assert.match(read(page), /\.(css|js)\?v=[0-9a-f]{8}["']/, `${page} has no versioned link`);
+    assert.ok(readFileSync(join(root, page), 'utf8') === versioned(page), `${page} is out of date, run: node tools/version.mjs`);
+  }
 });
 
 test('every ASCII pose belongs to an element on the page', () => {

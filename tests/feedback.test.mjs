@@ -18,6 +18,6 @@ test('the copied text names the section, the spot and the note', () => {
 
 test('feedback mode loads only with ?feedback, and the privacy text covers its storage', () => {
   assert.ok(!read('index.html').includes('feedback.js'));
-  assert.match(read('js/main.js'), /has\("feedback"\)[\s\S]{0,40}import\("\.\/feedback\.js"\)/);
+  assert.match(read('js/main.js'), /has\("feedback"\)[\s\S]{0,40}import\("\.\/feedback\.js\?v=\w+"\)/);
   for (const page of ['index.html', 'index.html.md']) assert.match(read(page), /\?feedback[\s\S]*local storage/);
 });
