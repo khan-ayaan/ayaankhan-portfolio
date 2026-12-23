@@ -250,6 +250,7 @@ body.no-3d .hero__glow { display: block; }
               border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
   will-change: transform;
 }
+button.btn { cursor: pointer; }
 
 .btn--primary {
   background: var(--text);
@@ -427,6 +428,7 @@ body.no-3d .hero__glow { display: block; }
   border-radius: 16px;
   background: var(--card);
   overflow: hidden;
+  position: relative;   /* the toggle's ::after stretches to this box */
   transition: border-color 0.25s ease, transform 0.2s ease, background-color 0.25s ease;
   will-change: transform;
 }
@@ -434,6 +436,7 @@ body.no-3d .hero__glow { display: block; }
 /* Placeholder thumbnail: grey slab with the project's initials
    until a real screenshot exists */
 .project__thumb {
+  position: relative;
   aspect-ratio: 16 / 9;
   display: flex;
   align-items: center;
@@ -465,20 +468,44 @@ body.no-3d .hero__glow { display: block; }
 .project__thumb--light img { filter: grayscale(1) brightness(0.4) contrast(1.2); }
 .project:hover .project__thumb--light img { filter: grayscale(0) brightness(1) contrast(1); }
 
+/* "Play" on the game's thumbnail; sits above the stretched toggle */
+.project__play {
+  position: absolute;
+  right: 1rem; bottom: 1rem;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-head);
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: normal;
+  cursor: pointer;
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+.project__play span { font-size: 0.7em; }
+.project__play:hover { background: #fff; box-shadow: 0 0 26px rgba(255, 255, 255, 0.22); }
+.project__play:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+
 /* The toggle button lives inside the h3; its ::after stretches over the
-   whole head so the title, one-liner and chevron all stay one click target */
+   whole card, so the image, title, one-liner and chevron are one click
+   target. The open body sits above it, keeping its text and links usable. */
 .project__head {
-  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1.25rem;
   padding: 1.6rem 1.8rem;
 }
-.project__head:has(.project__toggle:focus-visible) {
+.project:has(.project__toggle:focus-visible) {
   outline: 2px solid var(--accent);
-  outline-offset: -6px;
-  border-radius: 12px;
+  outline-offset: 4px;
 }
 
 .project__title {
@@ -518,6 +545,8 @@ body.no-3d .hero__glow { display: block; }
    and restores it after the close transition) — never give that element a
    display or visibility rule, or find-in-page can't reveal it. */
 .project__body {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: 0fr;
   transition: grid-template-rows 0.4s cubic-bezier(0.4, 0, 0.2, 1);
@@ -540,7 +569,6 @@ body.no-3d .hero__glow { display: block; }
   color: var(--text);
   white-space: nowrap;
 }
-.project__download { margin-top: 1rem; }
 .project__links {
   display: flex;
   flex-wrap: wrap;
@@ -563,6 +591,119 @@ body.no-3d .hero__glow { display: block; }
   border: 1px solid var(--line);
   color: var(--text);
 }
+
+/* ============ Escape the Gym dialog (js/gym.js) ============
+   The 3:2 screen is sized by whichever runs out first, width or height. */
+.gym {
+  --chrome: 9.5rem;   /* bar + hint + padding around the screen */
+  width: min(100vw - 1.5rem, 62rem, (100dvh - var(--chrome)) * 1.5);
+  max-width: none;
+  max-height: none;
+  margin: auto;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg-soft);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.gym[open] {
+  display: grid;
+  grid-template: "bar" auto "screen" auto "hint" auto / 1fr;
+  gap: 0.85rem;
+}
+.gym.is-touch[open] {
+  grid-template: "bar bar" auto "screen screen" auto "stick lift" auto "hint hint" auto / 1fr 1fr;
+}
+.gym::backdrop {
+  background: rgba(5, 5, 7, 0.85);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.gym__bar { grid-area: bar; display: flex; align-items: center; gap: 0.5rem; }
+.gym__title {
+  margin-right: auto;
+  font-family: var(--font-head);
+  font-size: 1.15rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.gym__button {
+  min-height: 2.75rem;
+  padding: 0 0.95rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: 600 0.9rem var(--font-head);
+  cursor: pointer;
+  transition: border-color 0.2s ease;
+}
+.gym__button:hover { border-color: rgba(255, 255, 255, 0.55); }
+.gym__screen {
+  grid-area: screen;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+}
+.gym__screen:focus { outline: none; }
+.gym__screen:focus-visible, .gym__button:focus-visible, .gym__lift:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.gym__hint { grid-area: hint; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+
+/* Touch controls: phones, or any laptop once its screen is touched */
+.gym__stick, .gym__lift { display: none; }
+.gym.is-touch .gym__stick, .gym.is-touch .gym__lift {
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  height: 8.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--text);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.gym.is-touch { --chrome: 20rem; }
+.gym__stick { grid-area: stick; }
+.gym__stick i {
+  width: 3.5rem; height: 3.5rem;
+  border-radius: 50%;
+  background: var(--text);
+  pointer-events: none;
+}
+.gym__lift { grid-area: lift; justify-self: end; font: 600 1.15rem var(--font-head); }
+.gym__lift:active { background: rgba(255, 255, 255, 0.16); }
+
+/* Phone held sideways: controls move beside the screen */
+@media (orientation: landscape) and (max-height: 34rem) {
+  .gym.is-touch {
+    width: calc(100vw - 1rem);
+    padding: 0.5rem 0.75rem;
+  }
+  .gym.is-touch[open] {
+    grid-template: "bar bar bar" auto "stick screen lift" 1fr / 1fr auto 1fr;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+  }
+  .gym.is-touch .gym__screen { width: auto; height: min(100dvh - 5.5rem, (100vw - 18rem) / 1.5); }
+  .gym.is-touch .gym__stick, .gym.is-touch .gym__lift { width: 7rem; height: 7rem; }
+  .gym.is-touch .gym__hint { display: none; }
+}
+
+/* The page's custom cursor can't reach the top layer, so the dialog gets
+   the native one back while the page's own is hidden behind it */
+body.has-cursor .gym { cursor: auto; }
+body.has-cursor .gym button { cursor: pointer; }
+body.game-open .cursor-dot, body.game-open .cursor-frame { opacity: 0; }
 
 /* ============ Skills ============ */
 .skills {

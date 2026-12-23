@@ -14,7 +14,7 @@ Open `index.html` directly in a browser, or serve the folder:
 python -m http.server 8000
 ```
 
-Tests (Node's built-in runner, no dependencies): `node --test`. They cover the agent-facing files and `edge/worker.js`.
+Tests (Node's built-in runner, no dependencies): `node --test`. They cover the agent-facing files, `edge/worker.js` and the rules of the browser game.
 
 Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`. Pushing to `main` publishes the site.
 
@@ -24,9 +24,10 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 - `js/main.js` — one IIFE: custom cursor + magnetic hover, scroll reveals (see below), project accordions, AJAX Formspree submission.
 - `js/hero-text.js` — particle text for the hero name (see below).
 - `js/hero3d.js` — the 3D rings object and its scroll-driven journey (see below). Dynamically imports Three.js as an ES module only on desktop-class devices; otherwise adds `no-3d` to `<body>`, which shows a CSS gradient fallback instead.
-- `js/ascii-bg.js` — full-page WebGL ASCII-glyph noise field behind everything (`#ascii-bg`, `z-index: -2`); swells and ripples around the cursor, drifts with scroll. Raw WebGL, self-contained, same motion gates.
+- `js/ascii-bg.js` — full-page WebGL ASCII-glyph noise field behind everything (`#ascii-bg`, `z-index: -2`); swells and ripples around the cursor, drifts with scroll. Raw WebGL, self-contained, same motion gates. Two passes: the noise renders once per glyph cell into a tiny texture, then a cheap full-screen pass looks up the glyphs. Keep per-cell maths in the first pass; doing it per pixel cost about 11× the GPU time.
+- `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
 - `css/style.css` — dark monochrome theme, custom cursor, tooltips, reveal/accordion styles.
-- `img/` — 16:9 project thumbnails (real screenshots of each project). Escape the Gym's is a gameplay GIF (768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
+- `img/` — 16:9 project thumbnails (real screenshots of each project). Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
 - `downloads/` — files visitors can download. `escape-the-gym.zip` is the pygame game (code, assets, README, requirements, the font's `OFL.txt`; no `leaderboard.json`, which holds classmates' names). Its size is quoted in the card's link text and in `index.html.md`; update both if the zip changes.
 - `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`; edit the template and regenerate with the command in its header comment rather than editing the PNG.
 
@@ -39,7 +40,16 @@ Conventions that span files:
 
 ## Project accordions
 
-Each card follows the "custom accordion" pattern from modern-web-guidance (`accordion`, `search-hidden-content`): a `<button class="project__toggle">` *inside* the `<h3>` (a heading inside a button is invalid and screen readers drop it), and the collapsed `.project__body-inner` carries `hidden="until-found"` so find-in-page and `#:~:text=` links can still open it. `main.js` removes `hidden` before adding `.is-open` (so the grid-rows expand animates), restores it on the body's `transitionend` after closing, and listens for `beforematch` to sync `.is-open`/`aria-expanded`. The toggle's `::after` stretches over `.project__head` so the whole head stays clickable; the custom cursor frames the head for it. Never put `display`/`visibility` rules on `.project__body-inner`. In Safari (no `until-found`) it degrades to plain `hidden`: the accordion still works, the text just isn't findable while collapsed.
+Each card follows the "custom accordion" pattern from modern-web-guidance (`accordion`, `search-hidden-content`): a `<button class="project__toggle">` *inside* the `<h3>` (a heading inside a button is invalid and screen readers drop it), and the collapsed `.project__body-inner` carries `hidden="until-found"` so find-in-page and `#:~:text=` links can still open it. `main.js` removes `hidden` before adding `.is-open` (so the grid-rows expand animates), restores it on the body's `transitionend` after closing, and listens for `beforematch` to sync `.is-open`/`aria-expanded`. The toggle's `::after` stretches over the whole `.project`, so the image and the head are one click target; the custom cursor frames the card for it. `.project__body` (`z-index: 1`) and `.project__play` (`z-index: 2`) sit above that overlay; anything else clickable added to a card needs the same. Never put `display`/`visibility` rules on `.project__body-inner`. In Safari (no `until-found`) it degrades to plain `hidden`: the accordion still works, the text just isn't findable while collapsed.
+
+## Escape the Gym in the browser (`js/gym.js`)
+
+A port of the pygame original in `downloads/escape-the-gym.zip`: same room, art (`img/gym/`, copied from the zip), speeds, sight radii and damage. Any `[data-play-gym]` button opens it; `main.js` imports the module on hover/focus/click, so nothing loads until someone wants to play.
+
+- `createGame()` is the whole simulation and must stay DOM-free: `tests/gym.test.mjs` runs it in Node. If the Python game's numbers change, change them here and in the test.
+- Scores live in memory only. The privacy text promises no local storage, so don't persist them without changing that text.
+- While the dialog is open, `body.game-open` pauses the ASCII field and the 3D rings, and hides the custom cursor (it can't reach the top layer; the dialog uses the native one).
+- Touch controls show on phones, and on touchscreen laptops only after the screen is touched (same UA-CH reason as the motion gates).
 
 ## Third-party scripts
 

@@ -35,7 +35,7 @@
         "name": "Ayaan Khan · Software Developer in Zurich",
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
-        "dateModified": "2026-12-08T00:00:00+01:00"
+        "dateModified": "2026-12-23T00:00:00+01:00"
       },
       {
         "@type": "Person",
@@ -85,6 +85,7 @@
   <meta name="twitter:image" content="https://ayaankhan.dev/og-image.png?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -291,20 +292,24 @@
           </article>
 
           <article class="project reveal magnetic-card">
-            <!-- Gameplay GIF; reduced-motion visitors get a still frame instead -->
-            <div class="project__thumb" aria-hidden="true"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym.gif" alt="" width="768" height="432" loading="lazy"></picture></div>
+            <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
+                 No aria-hidden here: the Play button inside has to stay reachable. -->
+            <div class="project__thumb"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy"></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
-                <p class="project__oneliner">A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Free to download and play.</p>
+                <p class="project__oneliner">A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.</p>
               </div>
               <span class="project__chevron" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
                 <p>My project for the <span lang="de">«Einstieg Programmierung»</span> module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.</p>
-                <p class="project__download-note">Needs Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run <code>python main.py</code> in the folder.</p>
-                <a class="btn btn--ghost magnetic project__download" href="downloads/escape-the-gym.zip" download type="application/zip">Download the game (.zip, 104&nbsp;KB)</a>
+                <p class="project__download-note">The browser version is a JavaScript port with the same rules and art. To run the original you need Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run <code>python main.py</code> in the folder.</p>
+                <div class="project__links">
+                  <button type="button" class="btn btn--primary magnetic" data-play-gym>Play in your browser</button>
+                  <a class="btn btn--ghost magnetic" href="downloads/escape-the-gym.zip" download type="application/zip">Download the original (.zip, 104&nbsp;KB)</a>
+                </div>
                 <ul class="project__tags"><li>Python</li><li>pygame CE</li><li>OOP</li></ul>
               </div>
             </div>

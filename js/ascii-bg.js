@@ -5,6 +5,10 @@
    The cursor swells the field and sends ripples out of it; scrolling
    drags the field and lifts its density.
 
+   Two passes. The noise is expensive but constant across a glyph cell,
+   so pass 1 computes it once per cell into a tiny texture (one texel
+   per cell); pass 2 covers the screen and only looks up texel + glyph.
+
    Raw WebGL (no Three.js) so it costs nothing to load. Desktop-class
    devices without reduced-motion only, same gate as hero3d.js.
    ============================================================ */
@@ -34,7 +38,9 @@
     void main() { gl_Position = vec4(position, 0.0, 1.0); }
   `;
 
-  const fragmentSrc = `
+  // Pass 1: one fragment per glyph cell. Density goes out as 16 bits over
+  // two channels (8 would shift some cells to a neighbouring glyph).
+  const fieldSrc = `
     precision highp float;
 
     uniform vec2      uResolution;
@@ -42,9 +48,6 @@
     uniform vec2      uPointer;
     uniform float     uScroll;
     uniform float     uCell;
-    uniform float     uGlyphCount;
-    uniform float     uIntensity;
-    uniform sampler2D uAtlas;
 
     float hash(vec2 p) {
       return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -73,10 +76,9 @@
     }
 
     void main() {
-      // Snap to the glyph grid so every pixel in a cell shares one density.
-      vec2 cell       = floor(gl_FragCoord.xy / uCell);
-      vec2 inCell     = fract(gl_FragCoord.xy / uCell);
-      vec2 cellCentre = (cell + 0.5) * uCell;
+      // gl_FragCoord is the cell's index + 0.5 here, so this is its centre
+      // in screen pixels.
+      vec2 cellCentre = gl_FragCoord.xy * uCell;
       vec2 p = cellCentre / uResolution.y;
 
       float t = uTime * 0.05;
@@ -105,7 +107,29 @@
                      * smoothstep(0.0, 0.38, ndc.y) * smoothstep(1.0, 0.62, ndc.y);
       vignette = 0.55 + 0.45 * vignette;
 
-      float density = pow(clamp(f, 0.0, 1.0), 1.15);
+      float density = pow(clamp(f, 0.0, 1.0), 1.15) * 255.0;
+      gl_FragColor = vec4(floor(density) / 255.0, fract(density), vignette, 1.0);
+    }
+  `;
+
+  // Pass 2: every screen pixel, two texture reads.
+  const glyphSrc = `
+    precision highp float;
+
+    uniform float     uCell;
+    uniform vec2      uGrid;
+    uniform float     uGlyphCount;
+    uniform float     uIntensity;
+    uniform sampler2D uField;
+    uniform sampler2D uAtlas;
+
+    void main() {
+      vec2 cell   = floor(gl_FragCoord.xy / uCell);
+      vec2 inCell = fract(gl_FragCoord.xy / uCell);
+      vec4 field  = texture2D(uField, (cell + 0.5) / uGrid);
+      float density  = field.r + field.g / 255.0;
+      float vignette = field.b;
+
       float index = min(floor(density * uGlyphCount), uGlyphCount - 1.0);
       vec2 atlasUv = vec2((index + inCell.x) / uGlyphCount, 1.0 - inCell.y);
       float glyph = texture2D(uAtlas, atlasUv).r;
@@ -124,26 +148,34 @@
     return s;
   }
 
-  let program;
-  try {
-    program = gl.createProgram();
+  // Returns { program, <uniform name>: location, … }
+  function link(fragmentSrc, uniforms) {
+    const program = gl.createProgram();
     gl.attachShader(program, compile(gl.VERTEX_SHADER, vertexSrc));
     gl.attachShader(program, compile(gl.FRAGMENT_SHADER, fragmentSrc));
+    gl.bindAttribLocation(program, 0, "position");   // shared by both passes
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    const pass = { program };
+    uniforms.forEach((name) => { pass[name] = gl.getUniformLocation(program, name); });
+    return pass;
+  }
+
+  let field, glyphs;
+  try {
+    field = link(fieldSrc, ["uResolution", "uTime", "uPointer", "uScroll", "uCell"]);
+    glyphs = link(glyphSrc, ["uCell", "uGrid", "uGlyphCount", "uIntensity", "uField", "uAtlas"]);
   } catch (err) {
     console.warn("ascii-bg disabled:", err);
     canvas.remove();
     return;
   }
-  gl.useProgram(program);
 
   // One triangle that covers the whole viewport.
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  const posLoc = gl.getAttribLocation(program, "position");
-  gl.enableVertexAttribArray(posLoc);
-  gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   // Glyph atlas: one 32x32 tile per character, white on black.
   const atlas = document.createElement("canvas");
@@ -158,28 +190,49 @@
   actx.textBaseline = "middle";
   for (let i = 0; i < GLYPHS.length; i++) actx.fillText(GLYPHS[i], 32 * i + 16, 17);
 
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  function texture(unit, filter) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  }
+
+  // Unit 0: glyph atlas. Unit 1: the field, which stays the active unit so
+  // resize() can reallocate it directly.
+  texture(0, gl.LINEAR);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlas);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-
-  const u = {};
-  ["uResolution", "uTime", "uPointer", "uScroll", "uCell", "uGlyphCount", "uIntensity", "uAtlas"]
-    .forEach((name) => { u[name] = gl.getUniformLocation(program, name); });
+  const fieldTex = texture(1, gl.NEAREST);
+  const fieldBuffer = gl.createFramebuffer();
 
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-  gl.uniform1f(u.uCell, CELL * dpr);
-  gl.uniform1f(u.uGlyphCount, GLYPHS.length);
-  gl.uniform1i(u.uAtlas, 0);
+  const cell = CELL * dpr;
+  gl.useProgram(field.program);
+  gl.uniform1f(field.uCell, cell);
+  gl.useProgram(glyphs.program);
+  gl.uniform1f(glyphs.uCell, cell);
+  gl.uniform1f(glyphs.uGlyphCount, GLYPHS.length);
+  gl.uniform1i(glyphs.uAtlas, 0);
+  gl.uniform1i(glyphs.uField, 1);
 
+  let cols = 0;
+  let rows = 0;
   function resize() {
     canvas.width = Math.round(window.innerWidth * dpr);
     canvas.height = Math.round(window.innerHeight * dpr);
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.uniform2f(u.uResolution, canvas.width, canvas.height);
+    cols = Math.max(1, Math.ceil(canvas.width / cell));
+    rows = Math.max(1, Math.ceil(canvas.height / cell));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fieldBuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fieldTex, 0);
+    gl.useProgram(field.program);
+    gl.uniform2f(field.uResolution, canvas.width, canvas.height);
+    gl.useProgram(glyphs.program);
+    gl.uniform2f(glyphs.uGrid, cols, rows);
   }
   resize();
   window.addEventListener("resize", resize);
@@ -196,6 +249,10 @@
   let raf = 0;
 
   function frame() {
+    raf = requestAnimationFrame(frame);
+    // The game dialog covers the page: leave the GPU to it
+    if (document.body.classList.contains("game-open")) return;
+
     pointer.x += (pointer.tx - pointer.x) * POINTER_EASE;
     pointer.y += (pointer.ty - pointer.y) * POINTER_EASE;
     const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
@@ -205,12 +262,19 @@
     const target = INTENSITY * (1 - 0.45 * scroll);
     intensity += (target - intensity) * 0.02;
 
-    gl.uniform2f(u.uPointer, pointer.x, pointer.y);
-    gl.uniform1f(u.uScroll, scroll);
-    gl.uniform1f(u.uTime, (performance.now() - start) / 1000);
-    gl.uniform1f(u.uIntensity, intensity);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fieldBuffer);
+    gl.viewport(0, 0, cols, rows);
+    gl.useProgram(field.program);
+    gl.uniform2f(field.uPointer, pointer.x, pointer.y);
+    gl.uniform1f(field.uScroll, scroll);
+    gl.uniform1f(field.uTime, (performance.now() - start) / 1000);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    raf = requestAnimationFrame(frame);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(glyphs.program);
+    gl.uniform1f(glyphs.uIntensity, intensity);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   raf = requestAnimationFrame(frame);
 
