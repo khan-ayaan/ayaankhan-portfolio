@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="robots" content="index, follow">
+  <!-- max-image-preview: Google may show big pictures next to the result -->
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <!-- Baseline for every cross-origin request (fonts, CDN, Formspree): send the origin, never the path -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Ayaan Khan, software developer from Zurich: cofounder of Avtoris and software engineering apprentice at Google. Projects, timeline and contact.">
@@ -25,6 +26,7 @@
         "@id": "https://ayaankhan.dev/#website",
         "url": "https://ayaankhan.dev/",
         "name": "Ayaan Khan",
+        "alternateName": ["Ayaan Khan Portfolio", "ayaankhan.dev"],
         "inLanguage": "en",
         "publisher": { "@id": "https://ayaankhan.dev/#person" }
       },
@@ -35,17 +37,22 @@
         "name": "Ayaan Khan · Software Developer in Zurich",
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
-        "dateModified": "2026-12-23T00:00:00+01:00"
+        "primaryImageOfPage": "https://ayaankhan.dev/Ayaan_Portrait.webp",
+        "dateModified": "2026-12-23T23:00:00+01:00"
       },
       {
         "@type": "Person",
         "@id": "https://ayaankhan.dev/#person",
         "name": "Ayaan Khan",
+        "alternateName": "khan-ayaan",
         "url": "https://ayaankhan.dev/",
-        "image": "https://ayaankhan.dev/Ayaan_Portrait.webp",
+        "image": ["https://ayaankhan.dev/Ayaan_Portrait.webp", "https://ayaankhan.dev/img/ayaan-khan-square.webp"],
         "description": "Software developer from Zurich, Switzerland. Cofounder of Avtoris and software engineering apprentice at Google.",
-        "jobTitle": "Software developer (Applikationsentwickler EFZ in training)",
-        "worksFor": { "@type": "Organization", "name": "Avtoris", "url": "https://avtoris.studio" },
+        "jobTitle": "Software engineering apprentice",
+        "worksFor": [
+          { "@type": "Organization", "name": "Google", "url": "https://www.google.com/" },
+          { "@type": "Organization", "name": "Avtoris", "url": "https://avtoris.studio", "founder": { "@id": "https://ayaankhan.dev/#person" } }
+        ],
         "email": "mailto:ayaan.zurich@gmail.com",
         "address": {
           "@type": "PostalAddress",
@@ -87,7 +94,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=a2deb8a6">
+  <link rel="stylesheet" href="css/style.css?v=91f4b731">
   <!-- Same gates as the scripts, set before first paint. fx: the full desktop
        version. fx-lite: phones and tablets. Neither: reduced motion. -->
   <script>
@@ -145,14 +152,12 @@
           <strong>German, Swiss German, English, and Hindi/Urdu</strong>
           without thinking about it. Code's just the fifth language.
         </p>
-        <a class="btn btn--ghost github-link" href="https://github.com/khan-ayaan" target="_blank" rel="noopener noreferrer">
-          <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg" alt="" width="28" height="28" loading="lazy">github.com/khan-ayaan</a>
         <div class="about__grid">
           <div class="about__portrait frame">
-            <img src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy" decoding="async" data-decode>
+            <img src="Ayaan_Portrait.webp" alt="Ayaan Khan, software developer from Zurich, with curly hair and clear glasses, looking to the side" width="960" height="1319" loading="lazy" decoding="async" data-decode>
           </div>
           <div class="about__text" data-quiet>
-            <p class="about__first">
+            <p>
               I'm a software engineering apprentice at Google
               (<span lang="de">Applikationsentwickler EFZ</span>). The first year is
               basic training at BBC. From 2027 I build at Google.
@@ -167,7 +172,7 @@
               I'm also a contributor to
               <a class="about__link" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">Holm</a>,
               an open source notch for Windows in the style of the Dynamic Island
-              (<a class="about__link" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">GitHub</a>).
+              (<a class="about__link" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">source on GitHub</a>).
             </p>
             <p>
               Off the keyboard, you'll find me at John&nbsp;Reed lifting, or
@@ -180,6 +185,8 @@
             <li><span>Building</span><div><a class="about__link" href="https://avtoris.studio" target="_blank" rel="noopener noreferrer">Avtoris</a> · Cofounder</div></li>
             <li><span>Open source</span><div><a class="about__link" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">Holm</a> · Contributor</div></li>
             </ul>
+            <a class="btn btn--ghost github-link" href="https://github.com/khan-ayaan" target="_blank" rel="noopener noreferrer">
+              <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg" alt="" width="28" height="28" loading="lazy">github.com/khan-ayaan</a>
           </div>
         </div>
       </div>
@@ -203,7 +210,7 @@
           <li class="timeline__item">
             <div class="timeline__dot timeline__dot--now"></div>
             <p class="timeline__date">Now</p>
-            <h3 class="timeline__title">Basisjahr @ BBC Altstetten, getting ready for the Google apprenticeship</h3>
+            <h3 class="timeline__title">Basisjahr @ BBC Altstetten, the first year of my Google apprenticeship</h3>
           </li>
           <li class="timeline__item">
             <div class="timeline__dot timeline__dot--now"></div>
@@ -232,7 +239,7 @@
           <article class="project">
             <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
                  No aria-hidden here: the Play button inside has to stay reachable. -->
-            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" decoding="async" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
+            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="Gameplay of Escape the Gym: a pixel art player trains at a machine while gym monsters roam the room" width="768" height="432" loading="lazy" decoding="async" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
@@ -254,7 +261,7 @@
           </article>
 
           <article class="project">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
+            <div class="project__thumb project__thumb--light frame"><img src="img/project-oratis.webp" alt="The Oratis slide editor in the browser, with slide list, canvas, speaker notes and themes" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Oratis</button></h3>
@@ -266,8 +273,8 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>Text, shapes, pictures, tables and charts, with undo for everything, five themes and slide transitions. Present full screen or with a presenter view (next slide, notes, timer) in a second window. Export to PDF, PNG or a file that imports back in. Decks save to your browser as you work. Built with Trio, my workflow with three AI tools, and free software under the GPL.</p>
                 <div class="project__links">
-                  <a class="btn btn--ghost" href="https://trio.ayaankhan.dev" target="_blank" rel="noopener noreferrer">Try it live ↗</a>
-                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/oratis" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://trio.ayaankhan.dev" target="_blank" rel="noopener noreferrer">Try Oratis live ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/oratis" target="_blank" rel="noopener noreferrer">Oratis on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>JavaScript</li><li>IndexedDB</li><li>Cloudflare</li></ul>
               </div>
@@ -275,7 +282,7 @@
           </article>
 
           <article class="project">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
+            <div class="project__thumb project__thumb--light frame"><img src="img/project-trio.webp" alt="Trio illustration: a circle, a square and a triangle on legs pass a baton to each other" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Trio</button></h3>
@@ -287,7 +294,7 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>Claude Code plans, writes the briefs and signs off. Google's Antigravity writes the code. OpenAI's Codex reviews it, takes over bugs that get stuck and draws the images. Briefs are files, not chat, and neither worker can commit, push or delete anything. Trio is two Claude Code skills plus a PowerShell helper, and a build log records who did what, mistakes included.</p>
                 <div class="project__links">
-                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/trio" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/trio" target="_blank" rel="noopener noreferrer">Trio on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>Claude Code</li><li>PowerShell</li><li>AI workflows</li></ul>
               </div>
@@ -295,7 +302,7 @@
           </article>
 
           <article class="project project--small">
-            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
+            <div class="project__thumb frame"><img src="img/project-holm.webp" alt="Holm at the top of a Windows screen, showing the song that is playing, the weather and battery levels" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Holm</button></h3>
@@ -308,7 +315,7 @@
                 <p>Holm sits at the top of your screen: hover to control music, see downloads and messages as they arrive, check the weather, jot a note, or drop a file on it to send it to a nearby device. It's on the Microsoft Store and open source under Apache 2.0. I contribute to it alongside its maintainers.</p>
                 <div class="project__links">
                   <a class="btn btn--ghost" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">holmnotch.ch ↗</a>
-                  <a class="btn btn--ghost" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">Holm on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>C#</li><li>.NET</li><li>Avalonia</li><li>Open source</li></ul>
               </div>
@@ -316,7 +323,7 @@
           </article>
 
           <article class="project project--small">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" decoding="async" data-decode></div>
+            <div class="project__thumb project__thumb--light frame"><img src="img/project-gmail-digest.webp" alt="A Gmail inbox with one email summary draft per day, written by the Gmail Digest Bot" width="727" height="409" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Gmail Digest Bot</button></h3>
@@ -477,14 +484,14 @@
   <!-- GSAP + ScrollTrigger and Lenis (smooth scrolling), pinned and integrity-checked (SRI). Bumping a
        version means recomputing its hash from the new file:
        openssl dgst -sha384 -binary gsap.min.js | openssl base64 -A -->
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/ascii-bg.js?v=38b03c88"></script>
-  <script src="js/hero-text.js?v=99184eef"></script>
-  <script src="js/decode.js?v=a5691303"></script>
-  <script src="js/postcard.js?v=89f82b67"></script>
-  <script src="js/contact.js?v=eb6fb276"></script>
-  <script src="js/main.js?v=17402f48"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script defer src="js/ascii-bg.js?v=735f540e"></script>
+  <script defer src="js/hero-text.js?v=3ee8eb43"></script>
+  <script defer src="js/decode.js?v=a5691303"></script>
+  <script defer src="js/postcard.js?v=e19a41ee"></script>
+  <script defer src="js/contact.js?v=eb6fb276"></script>
+  <script defer src="js/main.js?v=926f8eff"></script>
 </body>
 </html>

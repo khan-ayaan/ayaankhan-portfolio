@@ -12,7 +12,7 @@ I'm a software engineering apprentice at **Google** (Applikationsentwickler EFZ)
 
 On the side, I'm cofounder of [Avtoris](https://avtoris.studio). We help small businesses build their digital infrastructure, starting with a website that actually works for them.
 
-I'm also a contributor to [Holm](https://holmnotch.ch), an open source notch for Windows in the style of the Dynamic Island ([GitHub](https://github.com/ademerci/Holm)).
+I'm also a contributor to [Holm](https://holmnotch.ch), an open source notch for Windows in the style of the Dynamic Island ([source on GitHub](https://github.com/ademerci/Holm)).
 
 Off the keyboard, you'll find me at John Reed lifting, or training toward an Ironman.
 
@@ -26,7 +26,7 @@ Off the keyboard, you'll find me at John Reed lifting, or training toward an Iro
 
 - **10.07.2026:** Finished Sekundarstufe @ Schulhaus Halden
 - **Since 08.2026:** Cofounded [Avtoris](https://avtoris.studio), building websites for small businesses
-- **Now:** Basisjahr @ BBC Altstetten, getting ready for the Google apprenticeship
+- **Now:** Basisjahr @ BBC Altstetten, the first year of my Google apprenticeship
 - **Since 11.2026:** Contributor to [Holm](https://holmnotch.ch), an open source notch for Windows
 - **2027:** @ Google building for billions
 
