@@ -20,28 +20,34 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 
 ## Architecture
 
-- `index.html` — all content and markup. Sections are anchored (`#about`, `#timeline`, `#projects`, `#skills`, `#contact`) and numbered in their titles (01–05).
-- `js/ascii-bg.js` — the ASCII engine: the armillary sphere and contour lines behind the whole page (see below). Raw WebGL2, self-contained.
-- `js/hero-text.js` — the hero name, cut into tiles that fly in and scatter near the cursor (see below).
+- `index.html` — all content and markup. Sections are anchored (`#about`, `#timeline`, `#projects`, `#skills`, `#contact`).
+- `js/ascii-bg.js` — the ASCII engine: the great ring (an armillary sphere), dunes and contour lines (see below). Raw WebGL2, self-contained.
+- `js/hero-text.js` — the hero name, cut into tiles that fly in and scatter near the cursor, desktop only (see below).
 - `js/decode.js` — `img[data-decode]` inside a `.frame` starts as ASCII and resolves into the photo once, on first view.
-- `js/main.js` — one IIFE: Lenis, custom cursor + magnetic hover, scroll reveals (see below), About lead, current section in the nav, phone menu, project accordions, AJAX Formspree submission.
+- `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions.
+- `js/postcard.js` — the contact form (see below).
 - `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
-- `css/style.css` — dark monochrome theme: very large type, hairlines instead of boxed cards, custom cursor, tooltips, reveal/accordion styles. The picture drift and the timeline line use CSS scroll-driven animations inside `@supports`, so they cost no JS and are simply static elsewhere.
+- `css/style.css` — dark monochrome theme: large type, hairlines instead of boxed cards, one full-width row per project, tooltips, accordion styles. The timeline line uses a CSS scroll-driven animation inside `@supports`, so it costs no JS and is simply static elsewhere.
 - `img/` — 16:9 project thumbnails (real screenshots of each project), shown in 16:9 frames so nothing is cropped. Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
 - `downloads/` — files visitors can download. `escape-the-gym.zip` is the pygame game (code, assets, README, requirements, the font's `OFL.txt`; no `leaderboard.json`, which holds classmates' names). Its size is quoted in the card's link text and in `index.html.md`; update both if the zip changes.
-- `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`; edit the template and regenerate with the command in its header comment rather than editing the PNG.
+- `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`, which loads the real `js/ascii-bg.js` in reduced-motion mode (one still frame). Edit the template and regenerate with the command in its header comment rather than editing the PNG, then bump `?v=` in `index.html`. The template relies on the `.hero`, `.hero__kicker` and `data-quiet` hooks and on the hero pose's `x: 0.56`; if those change in the engine, check the image too.
 
 Conventions that span files:
 
-- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), and the skill logos and project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover (thumbnails also while their card is open, since phones have no hover). Don't introduce color accents.
-- **Motion gates**: every running effect (smooth scroll, custom cursor, tile text, ASCII engine) is gated behind a "desktop-class" check — `(pointer: fine)` **or** `navigator.userAgentData.mobile === false` — plus no `prefers-reduced-motion`. An inline script in the `index.html` head applies the same test and sets `html.fx`, which CSS uses. Everyone else gets one still ASCII frame in the hero. One-off reveals (GSAP reveals, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
-- **Behavior classes**: `.magnetic` / `.magnetic-card` opt into magnetic hover, `.reveal` into scroll-triggered fade-in, `.tooltip` + `data-tip` renders a CSS tooltip.
-- **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 6 can be near the viewport at once (`QUIET`).
+- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), the Devicon skill logos in `img/skills/` (brand colors, self-hosted so no icon CDN has to be named in the privacy text), and the project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover, on keyboard focus and while their card is open (phones have no hover). Don't introduce color accents.
+- **Motion gates**: an inline script in the `index.html` head sorts visitors into three groups before first paint, and the scripts repeat the same test:
+  - `html.fx` — desktop-class: `(pointer: fine)` **or** `navigator.userAgentData.mobile === false`. Gets everything: Lenis, tile text, the ASCII engine behind the whole page.
+  - `html.fx-lite` — phones and tablets. The ASCII engine runs only in the hero and the footer; native scrolling, plain hero name.
+  - neither class — `prefers-reduced-motion`. One still ASCII frame in the hero, nothing moves.
+
+  One-off reveals (section titles, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
+- **Behavior classes**: `.reveal` opts into the scroll-triggered reveal (only the section titles use it), `.tooltip` + `data-tip` renders a CSS tooltip.
+- **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 10 can be near the viewport at once (`QUIET`); any beyond that are ignored.
 - Script order in `index.html` matters: the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other three scripts are self-contained.
 
 ## Project accordions
 
-Each card follows the "custom accordion" pattern from modern-web-guidance (`accordion`, `search-hidden-content`): a `<button class="project__toggle">` *inside* the `<h3>` (a heading inside a button is invalid and screen readers drop it), and the collapsed `.project__body-inner` carries `hidden="until-found"` so find-in-page and `#:~:text=` links can still open it. `main.js` removes `hidden` before adding `.is-open` (so the grid-rows expand animates), restores it on the body's `transitionend` after closing, and listens for `beforematch` to sync `.is-open`/`aria-expanded`. The toggle's `::after` stretches over the whole `.project`, so the image and the head are one click target; the custom cursor frames the card for it. `.project__body` (`z-index: 1`) and `.project__play` (`z-index: 2`) sit above that overlay; anything else clickable added to a card needs the same. Never put `display`/`visibility` rules on `.project__body-inner`. In Safari (no `until-found`) it degrades to plain `hidden`: the accordion still works, the text just isn't findable while collapsed.
+Each card follows the "custom accordion" pattern from modern-web-guidance (`accordion`, `search-hidden-content`): a `<button class="project__toggle">` *inside* the `<h3>` (a heading inside a button is invalid and screen readers drop it), and the collapsed `.project__body-inner` carries `hidden="until-found"` so find-in-page and `#:~:text=` links can still open it. `main.js` removes `hidden` before adding `.is-open` (so the grid-rows expand animates), restores it on the body's `transitionend` after closing, and listens for `beforematch` to sync `.is-open`/`aria-expanded`. The toggle's `::after` stretches over the whole `.project`, so the image and the head are one click target. `.project__body` (`z-index: 1`) and `.project__play` (`z-index: 2`) sit above that overlay; anything else clickable added to a card needs the same. Never put `display`/`visibility` rules on `.project__body-inner`. In Safari (no `until-found`) it degrades to plain `hidden`: the accordion still works, the text just isn't findable while collapsed.
 
 ## Escape the Gym in the browser (`js/gym.js`)
 
@@ -49,7 +55,7 @@ A port of the pygame original in `downloads/escape-the-gym.zip`: same room, art 
 
 - `createGame()` is the whole simulation and must stay DOM-free: `tests/gym.test.mjs` runs it in Node. If the Python game's numbers change, change them here and in the test.
 - Scores live in memory only. The privacy text promises no local storage, so don't persist them without changing that text.
-- While the dialog is open, `body.game-open` pauses the ASCII engine, and hides the custom cursor (it can't reach the top layer; the dialog uses the native one).
+- While the dialog is open, `body.game-open` pauses the ASCII engine.
 - Touch controls show on phones, and on touchscreen laptops only after the screen is touched (same UA-CH reason as the motion gates).
 
 ## Third-party scripts
@@ -58,7 +64,7 @@ The GSAP and Lenis `<script>` tags are version-pinned with SRI (`integrity` sha3
 
 ## Reveal system (don't regress this)
 
-`.reveal` elements are set to opacity 0 by JS and revealed by per-element once-only ScrollTriggers. Section titles are split into letters that rise out of a clip instead (`hide`/`settle`/`reveal` in `main.js` handle both kinds); the whole word stays available to screen readers in an `.sr-only` span. Two guards prevent a full-screen black flash that plain `gsap.from` reveals caused:
+`.reveal` elements are hidden by JS and revealed by per-element once-only ScrollTriggers. Section titles, the only ones left, are split into letters that rise out of a clip; any other `.reveal` element fades in (`hide`/`settle`/`reveal` in `main.js` handle both kinds). The whole word stays available to screen readers in an `.sr-only` span. Two guards prevent a full-screen black flash that plain `gsap.from` reveals caused:
 
 1. Clicking any `#`-anchor link synchronously reveals every pending element between the current position and one viewport past the target *before* the smooth scroll starts (frame-rate independent).
 2. On fast manual scrolls (`getVelocity() > 1800`), elements snap visible instead of tweening.
@@ -67,18 +73,31 @@ If you touch the reveal code, keep both paths.
 
 ## ASCII engine (`js/ascii-bg.js`)
 
-One WebGL2 canvas behind everything (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, not `body`, or it would cover the canvas). It draws an armillary sphere, ray-marched and lit, over drifting contour lines.
+One WebGL2 canvas (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, not `body`, or it would cover the canvas). It draws an armillary sphere as big as a building, ray-marched and lit, rising out of dunes in the hero and the footer, with contour lines behind the sections between.
 
-- **Two passes.** Pass 1 runs once per character cell (6×11 CSS px, about 20,000 fragments on a laptop) and does all the maths. Pass 2 covers the screen and only copies glyph pixels. Keep per-cell work in pass 1; the same maths per pixel would cost over 100× as much.
+- **Two passes.** Pass 1 runs once per character cell (about 20,000 fragments on a laptop) and does all the maths. Pass 2 covers the screen and only copies glyph pixels. Keep per-cell work in pass 1; the same maths per pixel would cost over 100× as much.
+- **Cell size** comes from `cellFor(width)`: 4×7 CSS px below 600 px, 6×11 up to 2200, 8×14 above, so the ring always has enough characters to read as a ring.
 - **Glyphs** are the letters of "Ayaan Khan, Zürich" plus punctuation. The atlas is drawn at the cell's exact device-pixel size (sharp, no filtering), and each glyph's real ink is measured to build an even brightness ramp in whatever monospace font the visitor has.
 - **Pass 1 is a ping-pong buffer**: it reads its own last frame for the afterglow and the cursor's wake. Clicks add ripples.
-- **Scroll journey**: `POSES` holds one pose per section id (position, size, glow, `align` 0 = sphere / 1 = flat orrery, pitch). It holds within a section and moves between them. Section positions are cached and re-measured by a `ResizeObserver`, so opening a card doesn't break it. `finale` is the footer, which gets a tall empty area for the closing scene (`html.fx` only).
-- **Frame rate**: about 60 fps while the page is used, 30 when idle, 0 in hidden tabs and behind the game. If the GPU can't keep up it lowers its own resolution.
-- **Phones and reduced motion** get one still frame inside the hero (`.is-still`), no loop. Without WebGL2, `body.no-field` shows a CSS gradient.
+- **Construction**: on load the rings are built one by one, inner first, while characters stream in (`CONSTRUCTION`, 1.9 s; the owner found 4.2 s too slow). A pose's `build` (0–1) caps how much stands, which is how the footer rebuilds it with the scroll.
+- **Scroll journey** (desktop-class): `POSES` holds one pose per section id: position, size, glow, `align` (0 = sphere, 1 = flat orrery), `pitch`, `terrain`, camera (`cam` below 1 = inside the rings, `lens`, `rise`), `build`, `dune`. It holds within a section and moves between them: built in the hero, flown into for About, flat for the Timeline, gone behind Projects, rebuilt in the footer (`finale`, via the extra waypoint `gather`). A test checks that every pose has its element.
+- **Hero and footer sizes are fitted, not fixed**: `colossal()` works out `y`, `r` and `dune` from where the text sits, so the horizon is always just above it. It reads `.hero__kicker` and the footer's first `<p>`; keep both.
+- Section positions are cached and re-measured by a `ResizeObserver`, so opening a card doesn't break them. The footer's tall empty area for the closing scene is CSS padding (`.fx` / `.fx-lite`).
+- **Phones and tablets**: the same single canvas is moved into the hero or the footer (`.is-hosted`), whichever is on screen, builds up again there, and stops in between.
+- **Frame rate**: about 60 fps while a desktop page is used, 30 when idle and on phones, 0 in hidden tabs, off screen and behind the game. If the GPU can't keep up it lowers its own resolution.
+- **Reduced motion** gets one still frame inside the hero, no loop. Without WebGL2, `body.no-field` shows a CSS gradient.
+
+## Contact postcard (`js/postcard.js`)
+
+The form is a light postcard, the one light surface on the page. It's an ordinary form that also works without JS.
+
+- Picking a topic writes its `data-opener` into the message, but only while the field is empty or still holds another opener. Never overwrite what someone typed. An opener without `data-complete` can't be sent unfinished.
+- The send animation runs only after Formspree has accepted the message. On an error the text stays and the status offers a prefilled email. Reduced motion skips straight to the thank you.
+- Every field sent must be named in the Legal & Privacy text, and the consent checkbox must stay (see the comment in `index.html`).
 
 ## Hero name (`js/hero-text.js`)
 
-The `<h1>` is redrawn at the exact position of every character, cut into 4px tiles, and drawn as WebGL points that each show their own piece of the text. With all tiles at home it's identical to normal type. The real text stays in the DOM, painted transparent via `.has-tiles`. The loop stops when tiles are home and the cursor is away.
+Desktop-class only; everyone else keeps the plain `<h1>`. It is redrawn at the exact position of every character, cut into 4px tiles, and drawn as WebGL points that each show their own piece of the text. With all tiles at home it's identical to normal type. The real text stays in the DOM, painted transparent via `.has-tiles`. The loop stops when tiles are home and the cursor is away.
 
 - Wait for Space Grotesk by name (`document.fonts.load`), or the tiles trace the fallback font.
 - The build runs directly off that promise, **not** in `requestAnimationFrame`, which never fires in occluded tabs. A timeout finishes the intro there too.

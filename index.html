@@ -75,14 +75,14 @@
   <meta property="og:site_name" content="Ayaan Khan">
   <meta property="og:title" content="Ayaan Khan · Software Developer in Zurich">
   <meta property="og:description" content="Software developer from Zurich. Cofounder of Avtoris and software engineering apprentice at Google.">
-  <meta property="og:image" content="https://ayaankhan.dev/og-image.png?v=3">
+  <meta property="og:image" content="https://ayaankhan.dev/og-image.png?v=4">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="AK logo. Ayaan Khan, Zurich: cofounder, developer, @ Google. ayaankhan.dev">
+  <meta property="og:image:alt" content="A huge ring built from text characters, rising out of dunes. Below it: Ayaan Khan. Cofounder of Avtoris. Software engineering apprentice at Google. ayaankhan.dev">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Ayaan Khan · Software Developer in Zurich">
   <meta name="twitter:description" content="Software developer from Zurich. Cofounder of Avtoris and software engineering apprentice at Google.">
-  <meta name="twitter:image" content="https://ayaankhan.dev/og-image.png?v=3">
+  <meta name="twitter:image" content="https://ayaankhan.dev/og-image.png?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -361,14 +361,14 @@
         <h2 class="section__title reveal" data-quiet>Skills</h2>
         <p class="section__lead" data-quiet>Not the framework of the week. These are the tools I actually build with.</p>
         <ul class="skills" data-quiet>
-          <li>HTML5</li>
-          <li>CSS3</li>
-          <li>JavaScript</li>
-          <li>Python</li>
-          <li>Git</li>
-          <li>GitHub</li>
-          <li>Claude</li>
-          <li>Claude Code</li>
+          <li><img src="img/skills/html5.svg" alt="" width="64" height="64" loading="lazy">HTML5</li>
+          <li><img src="img/skills/css3.svg" alt="" width="64" height="64" loading="lazy">CSS3</li>
+          <li><img src="img/skills/javascript.svg" alt="" width="64" height="64" loading="lazy">JavaScript</li>
+          <li><img src="img/skills/python.svg" alt="" width="64" height="64" loading="lazy">Python</li>
+          <li><img src="img/skills/git.svg" alt="" width="64" height="64" loading="lazy">Git</li>
+          <li><img class="skills__invert" src="img/skills/github.svg" alt="" width="64" height="64" loading="lazy">GitHub</li>
+          <li><img src="img/skills/claude.svg" alt="" width="64" height="64" loading="lazy">Claude</li>
+          <li><img src="img/skills/claudecode.svg" alt="" width="64" height="64" loading="lazy">Claude Code</li>
         </ul>
       </div>
     </section>
@@ -378,8 +378,51 @@
       <div class="section__inner">
         <h2 class="section__title reveal" data-quiet>Contact</h2>
         <div class="contact__grid">
-          <div class="contact__info" data-quiet>
-            <p class="contact__lead">Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.</p>
+          <p class="contact__lead" data-quiet>Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.</p>
+          <!-- The form is a postcard; js/postcard.js adds the openers and the send
+               animation. Without it, it's a normal form that posts to Formspree. -->
+          <div class="contact__card" id="postcard" data-quiet>
+            <form class="postcard" id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
+              <p class="postcard__to">To <strong>Ayaan Khan</strong> Zurich, Switzerland</p>
+              <div class="postcard__stamp" aria-hidden="true"><img src="img/stamp.webp" alt="" width="432" height="240" loading="lazy"></div>
+              <fieldset class="postcard__topics">
+                <legend>What's it about?</legend>
+                <label><input type="radio" name="topic" value="A website" data-opener="I need a website for "><span>A website</span></label>
+                <label><input type="radio" name="topic" value="A project" data-opener="I have an idea for a project: "><span>A project</span></label>
+                <label><input type="radio" name="topic" value="A run" data-opener="Let's go for a run! I'm free on "><span>A run</span></label>
+                <label><input type="radio" name="topic" value="Just Grüezi" data-opener="Just wanted to say Grüezi!" data-complete><span>Just Grüezi</span></label>
+              </fieldset>
+              <label class="postcard__message">
+                <span>Grüezi Ayaan,</span>
+                <textarea name="message" rows="5" required aria-label="Your message" placeholder="Pick a topic, or just start writing"></textarea>
+              </label>
+              <label class="postcard__line postcard__name">
+                <span>From</span>
+                <input type="text" name="name" required autocomplete="name" placeholder="Your name">
+              </label>
+              <label class="postcard__line postcard__email">
+                <span>Reply to</span>
+                <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
+              </label>
+              <!-- Formspree isn't Swiss-U.S. DPF certified, so the US transfer rests on
+                   explicit consent (Art. 17 para. 1 lit. a FADP). Don't remove. -->
+              <label class="postcard__consent">
+                <input type="checkbox" name="consent" value="yes" required>
+                <span>I agree that my message is sent via Formspree to reach Ayaan.
+                  Details in <a href="#legal">Legal &amp; Privacy</a>.</span>
+              </label>
+              <div class="postcard__send">
+                <button type="submit" class="btn">Send postcard</button>
+                <p class="postcard__status" id="form-status" role="status"></p>
+              </div>
+            </form>
+            <div class="contact__thanks" id="form-thanks" tabindex="-1" hidden>
+              <p class="contact__merci"></p>
+              <p class="contact__landed"></p>
+              <button type="button" class="btn btn--ghost">Write another one</button>
+            </div>
+          </div>
+          <div class="contact__links" data-quiet>
             <a class="contact__link" href="mailto:ayaan.zurich@gmail.com">
               <span class="contact__link-label">Email</span>
               ayaan.zurich@gmail.com
@@ -393,29 +436,6 @@
               avtoris.studio
             </a>
           </div>
-          <form class="contact__form" data-quiet id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
-            <label>
-              <span>Name</span>
-              <input type="text" name="name" required autocomplete="name" placeholder="Your name">
-            </label>
-            <label>
-              <span>Email</span>
-              <input type="email" name="email" required autocomplete="email" placeholder="you@example.com">
-            </label>
-            <label>
-              <span>Message</span>
-              <textarea name="message" rows="5" required placeholder="Grüezi Ayaan, …"></textarea>
-            </label>
-            <!-- Formspree isn't Swiss-U.S. DPF certified, so the US transfer rests on
-                 explicit consent (Art. 17 para. 1 lit. a FADP). Don't remove. -->
-            <label class="contact__consent">
-              <input type="checkbox" name="consent" value="yes" required>
-              <span>I agree that my message is sent via Formspree to reach Ayaan.
-                Details in <a href="#legal" class="contact__legal-link">Legal &amp; Privacy</a>.</span>
-            </label>
-            <button type="submit" class="btn btn--primary">Send message</button>
-            <p class="contact__status" id="form-status" role="status"></p>
-          </form>
         </div>
       </div>
     </section>
@@ -438,7 +458,7 @@
         Google are certified under the Data Privacy Framework between Switzerland and the US, which the Federal Council
         recognises as providing adequate protection.</p>
         <p><strong>Contact form</strong><br>
-        The name, email address and message you enter are sent to
+        The topic, name, email address and message you enter are sent to
         <a href="https://formspree.io/legal/privacy-policy/">Formspree, Inc. (US)</a>
         solely to deliver your message to me. Formspree is not certified under the Data Privacy
         Framework between Switzerland and the US, so this transfer to the US is based on your explicit consent
@@ -462,6 +482,7 @@
   <script src="js/ascii-bg.js"></script>
   <script src="js/hero-text.js"></script>
   <script src="js/decode.js"></script>
+  <script src="js/postcard.js"></script>
   <script src="js/main.js"></script>
 </body>
 </html>

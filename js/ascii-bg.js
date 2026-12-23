@@ -44,8 +44,8 @@
   const RINGS = 4;
   const QUIET = 10;               // max text areas the field steps back from
   const RIPPLES = 3;
-  const INTRO = 1.2;              // seconds for the field to come up
-  const CONSTRUCTION = 4.2;       // seconds to build the ring on arrival
+  const INTRO = 0.6;              // seconds for the field to come up
+  const CONSTRUCTION = 1.9;       // seconds to build the ring on arrival
 
   const canvas = document.createElement("canvas");
   canvas.id = "ascii-bg";

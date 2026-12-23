@@ -40,12 +40,13 @@ python -m http.server 8000
 ```
 index.html        one-page site (hero, about, timeline, projects, skills, contact)
 css/style.css     dark theme, large type, tooltips, reveal styles
-js/main.js        smooth scroll, title reveals, phone menu, accordions, form
+js/main.js        smooth scroll, title reveals, phone menu, accordions
+js/postcard.js    contact form: topic openers, sending, send animation
 js/ascii-bg.js    ASCII engine: the great ring, dunes and contour lines (whole page on desktop, hero and footer on phones)
 js/hero-text.js   hero name built from tiles (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
-img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
+img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites, skills/ the Devicon logos)
 fonts/            Press Start 2P for the game, with its OFL licence
 downloads/        downloadable files (escape-the-gym.zip, the pygame game)
 favicon.svg       favicon
