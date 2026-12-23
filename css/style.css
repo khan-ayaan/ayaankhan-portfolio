@@ -784,7 +784,8 @@ button.btn { cursor: pointer; }
 .face[data-look="topic"] i { transform: translate(0.8ch, -0.1em); }
 .face[data-look="message"] i { transform: translate(0.8ch, 0.08em); }
 .face[data-look="email"] i, .face[data-look="consent"] i { transform: translate(0.6ch, 0.18em); }
-.face u { transition: transform 0.35s var(--ease-out); }
+/* The smile comes from another font: hold it to one character */
+.face u { width: 1ch; transition: transform 0.35s var(--ease-out); }
 .contact__grid:has(.letter :focus) .face u { transform: scaleX(2.2); }
 @media (prefers-reduced-motion: no-preference) {
   .face b { animation: blink 4.6s infinite; }
