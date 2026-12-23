@@ -190,7 +190,7 @@
      The game module, its art and its font load on demand. Hovering or
      focusing a Play button fetches the module early, so the click is instant. */
   document.querySelectorAll("[data-play-gym]").forEach((btn) => {
-    const load = () => import("./gym.js");
+    const load = () => import("./gym.js?v=20fd4394");
     const warm = () => { load().catch(() => {}); };
     btn.addEventListener("pointerenter", warm, { once: true });
     btn.addEventListener("focus", warm, { once: true });
@@ -211,7 +211,7 @@
 
   /* ---------- Feedback mode: ayaankhan.dev/?feedback ---------- */
   if (new URLSearchParams(location.search).has("feedback")) {
-    import("./feedback.js").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
+    import("./feedback.js?v=b5bb69e7").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
   }
 
   /* ---------- Easter egg: console greeting ---------- */

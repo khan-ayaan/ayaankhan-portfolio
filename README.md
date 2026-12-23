@@ -60,6 +60,7 @@ sitemap.xml       sitemap (bump <lastmod> with the JSON-LD dateModified)
 .nojekyll         serve files raw (keeps .md as text/markdown)
 edge/             optional Cloudflare Worker: Accept: text/markdown negotiation
 tests/            node --test
+tools/version.mjs run after changing css/ or js/, so browsers load the new files
 ```
 
 ## Markdown content negotiation (optional, needs Cloudflare)
