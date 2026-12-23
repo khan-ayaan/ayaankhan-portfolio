@@ -1,7 +1,7 @@
 /* ============================================================
    Ayaan Khan — portfolio interactions
-   Smooth scroll · custom cursor · magnetic hover · GSAP reveals ·
-   accordions · phone menu · form
+   Smooth scroll · section title reveals · current section ·
+   phone menu · accordions · form
    ============================================================ */
 (() => {
   "use strict";
@@ -29,104 +29,6 @@
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
     gsap.ticker.lagSmoothing(0);
-  }
-
-  /* ---------- Custom cursor (pointer devices only) ---------- */
-  if (desktopClass && !reducedMotion) {
-    // Viewfinder cursor: an instant dot plus four corner brackets. The
-    // brackets trail the pointer as a small square, and over anything
-    // interactive they glide out and lock onto that element's edges.
-    const dot = document.getElementById("cursor-dot");
-    const frame = document.getElementById("cursor-frame");
-
-    const IDLE = 26;   // bracket square around the pointer (px)
-    const PAD = 8;     // breathing room around a locked element (px)
-    const lockTargets = "a, button, summary, .magnetic-card, .tooltip, input, textarea";
-
-    let mouseX = -100, mouseY = -100;
-    const box = { x: -100, y: -100, w: IDLE, h: IDLE };  // frame centre + size
-    let locked = null;
-    let pressed = false;
-
-    // Only hide the native cursor once we know where the real one is
-    window.addEventListener("mousemove", () => {
-      document.body.classList.add("has-cursor");
-    }, { once: true, passive: true });
-
-    window.addEventListener("mousemove", (e) => {
-      mouseX = e.clientX;
-      mouseY = e.clientY;
-      // Dot snaps to the cursor instantly
-      dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%, -50%)`;
-    }, { passive: true });
-
-    document.addEventListener("mouseover", (e) => {
-      locked = e.target.closest(lockTargets);
-      // A project toggle's click area is its whole card, so frame that
-      if (locked && locked.matches(".project__toggle")) locked = locked.closest(".project");
-      frame.classList.toggle("is-locked", !!locked);
-      dot.classList.toggle("is-locked", !!locked);
-    });
-    window.addEventListener("mousedown", () => { pressed = true; });
-    window.addEventListener("mouseup", () => { pressed = false; });
-
-    // Frame eases toward the pointer square, or the locked element's rect
-    // (re-read every frame, so it follows magnetic pulls and scrolling).
-    // Time-based smoothing so the feel doesn't change with frame rate.
-    let lastTrail = performance.now();
-    (function trail(now) {
-      const dt = Math.min((now - lastTrail) / 1000, 0.1) || 0.016;
-      lastTrail = now;
-
-      let tx = mouseX, ty = mouseY, tw = IDLE, th = IDLE;
-      if (locked && locked.isConnected) {
-        const r = locked.getBoundingClientRect();
-        tx = r.left + r.width / 2;
-        ty = r.top + r.height / 2;
-        tw = r.width + PAD * 2;
-        th = r.height + PAD * 2;
-      }
-      if (pressed) { tw *= 0.88; th *= 0.88; }
-
-      requestAnimationFrame(trail);
-      // Settled: skip the style writes, which would relayout the frame
-      if (Math.abs(tx - box.x) + Math.abs(ty - box.y) +
-          Math.abs(tw - box.w) + Math.abs(th - box.h) < 0.1) return;
-
-      const k = 1 - Math.exp(-dt / (locked ? 0.08 : 0.06));
-      box.x += (tx - box.x) * k;
-      box.y += (ty - box.y) * k;
-      box.w += (tw - box.w) * k;
-      box.h += (th - box.h) * k;
-      frame.style.width = `${box.w}px`;
-      frame.style.height = `${box.h}px`;
-      frame.style.transform = `translate(${box.x - box.w / 2}px, ${box.y - box.h / 2}px)`;
-    })(lastTrail);
-
-    /* ---------- Magnetic pull ---------- */
-    const attachMagnet = (el, strength) => {
-      el.addEventListener("mousemove", (e) => {
-        const r = el.getBoundingClientRect();
-        const relX = e.clientX - (r.left + r.width / 2);
-        const relY = e.clientY - (r.top + r.height / 2);
-        gsap.to(el, {
-          x: relX * strength,
-          y: relY * strength,
-          duration: 0.4,
-          ease: "power2.out",
-        });
-      });
-      el.addEventListener("mouseleave", () => {
-        gsap.to(el, { x: 0, y: 0, duration: 0.7, ease: "elastic.out(1, 0.4)" });
-      });
-    };
-
-    if (hasGSAP) {
-      document.querySelectorAll(".magnetic").forEach((el) => attachMagnet(el, 0.3));
-      // Barely there on cards, which line up on a grid. Skill cells share
-      // hairlines with their neighbours, so they only get the cursor frame.
-      document.querySelectorAll(".magnetic-card:not(.skill)").forEach((el) => attachMagnet(el, 0.015));
-    }
   }
 
   /* ---------- Scroll-triggered reveals ---------- */
@@ -215,35 +117,6 @@
           }
         });
       });
-    });
-  }
-
-  /* ---------- About lead: words light up as it scrolls through ----------
-     Words are wrapped in place, so links and <strong> stay intact. It's
-     fully lit as soon as the last line is properly on screen. */
-  const lead = document.querySelector(".about__lead");
-  if (lead && hasGSAP && !reducedMotion) {
-    const words = [];
-    const walker = document.createTreeWalker(lead, NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach((node) => {
-      const parts = document.createDocumentFragment();
-      node.data.split(/(\s+)/).forEach((part) => {
-        if (!part.trim()) { parts.append(part); return; }
-        const w = document.createElement("span");
-        w.textContent = part;
-        words.push(w);
-        parts.append(w);
-      });
-      node.replaceWith(parts);
-    });
-    gsap.fromTo(words, { opacity: 0.16 }, {
-      opacity: 1,
-      ease: "none",
-      stagger: 0.1,
-      duration: 0.3,
-      scrollTrigger: { trigger: lead, start: "top 90%", end: "bottom 85%", scrub: 0.4 },
     });
   }
 

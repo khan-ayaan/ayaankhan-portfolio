@@ -16,10 +16,14 @@
    punctuation, sorted by how much ink each really puts down in the
    visitor's own monospace font, so the shading steps are even.
 
-   Desktop-class devices without reduced motion get the live version.
-   Phones and reduced-motion visitors get one still frame in the hero:
-   no loop, no battery use. No WebGL2 at all: body.no-field, and CSS
-   shows a plain gradient.
+   Text always wins. The ring is placed from the real boxes of the hero
+   text, and everything fades out behind [data-quiet] elements.
+
+   Desktop-class: behind the whole page, changing with every section.
+   Phones and tablets: a lighter version (30 fps, fewer cells) that lives
+   in the hero and the closing scene only, and stops when off screen.
+   Reduced motion: one still frame in the hero. No WebGL2 at all:
+   body.no-field, and CSS shows a plain gradient.
    ============================================================ */
 (() => {
   "use strict";
@@ -29,23 +33,27 @@
   const desktopClass = window.matchMedia("(pointer: fine)").matches ||
     (navigator.userAgentData && navigator.userAgentData.mobile === false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const live = desktopClass && !reducedMotion;
+  const live = !reducedMotion;            // it moves
+  const roams = desktopClass && live;     // it covers the page and follows the scroll
 
-  const CELL_W = live ? 6 : 5;    // character cell in CSS px, finer on phones
-  const CELL_H = live ? 11 : 9;
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const LINES = "-/|\\";          // contour glyphs: 0, 45, 90, 135 degrees
   const LUT = 64;                 // brightness steps in the ink lookup
   const RINGS = 4;
-  const QUIET = 6;                // max text areas the field steps back from
+  const QUIET = 10;               // max text areas the field steps back from
   const RIPPLES = 3;
   const INTRO = 2.2;              // seconds for the field to come up
 
   const canvas = document.createElement("canvas");
   canvas.id = "ascii-bg";
   canvas.setAttribute("aria-hidden", "true");
-  if (!live) canvas.className = "is-still";
-  document.body.prepend(canvas);
+  const hero = document.querySelector(".hero");
+  const finale = document.getElementById("finale");
+  // Where the canvas sits. A roaming one is fixed behind the page; the
+  // others live inside the hero (or the closing scene) and scroll with it.
+  let host = hero;
+  if (roams) document.body.prepend(canvas);
+  else { canvas.className = "is-hosted"; host.prepend(canvas); }
 
   const gl = canvas.getContext("webgl2", {
     alpha: false, antialias: false, depth: false, stencil: false,
@@ -87,6 +95,7 @@
     uniform vec3  uLight;
     uniform mat3  uRing[RINGS];
     uniform vec4  uQuiet[QUIET];
+    uniform float uMargin;           // how far around text the field fades
     uniform vec3  uRipple[RIPPLES];  // xy, age in seconds
     out vec4 result;
 
@@ -228,7 +237,7 @@
         vec4 q = uQuiet[i];
         if (q.z <= q.x) continue;
         vec2 d = max(max(q.xy - P, P - q.zw), 0.0);
-        hush = min(hush, smoothstep(0.0, 110.0, length(d)));
+        hush = min(hush, smoothstep(0.0, uMargin, length(d)));
       }
       land *= mix(0.12, 1.0, hush);
 
@@ -242,27 +251,28 @@
       land *= mix(1.0, smoothstep(0.75, 1.5, r), min(uGlow, 1.0));
       float lum = land;
       if (body >= 0.0) {
-        lum = max(body * uGlow * mix(0.16, 1.0, hush), 0.04);
+        lum = max(body * uGlow, 0.04) * hush;
         dir = 0.0;
       } else {
-        float halo = 0.34 * exp(-r * 6.5) * uGlow * mix(0.16, 1.0, hush);
+        float halo = 0.34 * exp(-r * 6.5) * uGlow * hush;
         if (halo > land) { lum = halo; dir = 0.0; }
       }
 
       /* Where the cursor passed, characters flicker and brighten */
       float spark = max(heat * (0.10 + 0.55 * hash(gl_FragCoord.xy + floor(uTime * 14.0))), wave * 0.5);
-      spark *= mix(0.35, 1.0, hush);
+      spark *= hush;
       if (spark > lum) { dir = 0.0; }
-      lum = max(lum, spark) + 0.12 * heat * step(0.0, body);
+      lum = max(lum, spark) + 0.12 * heat * hush * step(0.0, body);
 
       /* Intro: cells switch on outwards from the object, a few at a time */
       float due = 0.62 * clamp(r / 3.2, 0.0, 1.0) + 0.30 * seed;
       float on = smoothstep(due, due + 0.08, uReveal);
       lum *= on;
-      lum = max(lum, 0.55 * on * (1.0 - smoothstep(due + 0.08, due + 0.16, uReveal)) * step(0.55, seed));
+      lum = max(lum, 0.55 * hush * on * (1.0 - smoothstep(due + 0.08, due + 0.16, uReveal)) * step(0.55, seed));
 
       /* Afterglow: quick to light up, slower to fade */
       float follow = lum > prev.r ? 1.0 - exp(-uDt * 26.0) : 1.0 - exp(-uDt * 9.0);
+      follow = max(follow, 1.0 - hush);       // no afterglow behind text
       lum = mix(prev.r, lum, follow);
       if (land < 0.02 && body < 0.0) dir = 0.0;
 
@@ -319,7 +329,7 @@
   let field, glyphs;
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uLight", "uRing", "uQuiet", "uRipple"]);
+      "uPointer", "uStir", "uObject", "uGlow", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
     glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
@@ -394,10 +404,14 @@
   /* ---------------- Size ---------------- */
   let maxDpr = 2;                 // lowered if the GPU can't keep up
   let viewW = 0, viewH = 0, cols = 0, rows = 0;
+  // Character cell in CSS px: finer on small screens, coarser on huge ones,
+  // so the ring always has enough characters to read as a ring
+  const cellFor = (w) => (w < 600 ? [4, 7] : w < 2200 ? [6, 11] : [8, 14]);
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-    viewW = live ? window.innerWidth : canvas.clientWidth;
-    viewH = live ? window.innerHeight : canvas.clientHeight;
+    viewW = roams ? window.innerWidth : canvas.clientWidth;
+    viewH = roams ? window.innerHeight : canvas.clientHeight;
+    const [CELL_W, CELL_H] = cellFor(viewW);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
     const cw = Math.round(CELL_W * dpr);
@@ -416,6 +430,7 @@
     gl.uniform1i(field.uPrev, 0);
     gl.uniform2f(field.uView, viewW, viewH);
     gl.uniform2f(field.uCell, cw / dpr, ch / dpr);
+    gl.uniform1f(field.uMargin, viewW < 600 ? 28 : viewW < 1100 ? 60 : 90);
     gl.useProgram(glyphs.program);
     gl.uniform1i(glyphs.uField, 0);
     gl.uniform1i(glyphs.uAtlas, 1);
@@ -428,9 +443,10 @@
   /* ---------------- Scroll journey ----------------
      One pose per section. x and y are fractions of the viewport (y down),
      r is a fraction of its height. align 0 = armillary sphere, 1 = all
-     rings in one plane (an orrery); pitch tips that plane to the viewer. */
+     rings in one plane (an orrery); pitch tips that plane to the viewer.
+     top's x, y and r are only a start: heroPose() fits them to the text. */
   const POSES = {
-    top:      { x: 0.66, y: 0.40, r: 0.40, glow: 1.0,  align: 0,    pitch: 0.42, terrain: 1.0 },
+    top:      { x: 0.70, y: 0.30, r: 0.28, glow: 1.0,  align: 0,    pitch: 0.42, terrain: 1.0 },
     about:    { x: 1.02, y: 0.62, r: 0.46, glow: 0.5,  align: 0.15, pitch: 0.30, terrain: 0.8 },
     timeline: { x: 0.80, y: 0.52, r: 0.56, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55 },
     projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6 },
@@ -438,13 +454,46 @@
     contact:  { x: 0.50, y: 1.22, r: 0.60, glow: 0.35, align: 1,    pitch: 1.30, terrain: 0.9 },
     finale:   { x: 0.50, y: 0.46, r: 0.38, glow: 1.0,  align: 0,    pitch: 0.42, terrain: 1.0 },
   };
-  const NARROW = { x: 0.60, y: 0.33, r: 0.25, glow: 1, align: 0, pitch: 0.42, terrain: 0.9 };
+  const SPREAD = 1.1;             // the ring's outline, in units of its radius
+
+  // The hero ring gets the space the text leaves: beside the kicker and
+  // above the name if that fits, otherwise between the nav and the kicker.
+  function heroPose() {
+    // Layout offsets, not client rects: the text is still sliding in when
+    // this first runs, and transforms would throw the numbers off
+    const top = (el) => (el ? el.offsetTop + top(el.offsetParent) : 0);
+    const kicker = hero.querySelector(".hero__kicker");
+    const kickerRight = kicker.offsetLeft + kicker.offsetWidth + kicker.offsetParent.offsetLeft;
+    let bottom = top(hero.querySelector(".hero__name")) - 24;
+    let r = (bottom - 40) / 2;                    // its top edge tucks under the nav
+    let cx = Math.min(viewW * 0.71, viewW - r - 24);
+    let cy = bottom - r;
+    if (cx - r < kickerRight + 48) {
+      const nav = 64;
+      bottom = top(kicker) - 24;
+      r = Math.min((bottom - nav) / 2, viewW * 0.46);
+      cx = viewW * 0.5;
+      cy = (nav + bottom) / 2;
+    }
+    // Very short screens (a phone on its side) have no room for it: a scrap of
+    // ring behind the nav looks broken, so it waits above the page instead
+    if (r < 60) { r = 60; cy = -viewH; }
+    return { x: cx / viewW, y: cy / viewH, r: r / SPREAD / viewH };
+  }
+  // Closing scene inside the footer: centred in the space above its text
+  function finalePose() {
+    const text = finale.querySelector("p").getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    return { ...POSES.finale, y: text * 0.5 / viewH, r: Math.min(text * 0.40, viewW * 0.44) / SPREAD / viewH };
+  }
 
   let keys = [];                  // [{ at: scrollY, pose }]
   let quiet = [];                 // text areas in page coordinates
   let maxScroll = 0;
+  let hosted = null;              // the one pose of a canvas that doesn't roam
   function measure() {
-    const y = window.scrollY;
+    const y = roams ? window.scrollY : -canvas.getBoundingClientRect().top;
+    Object.assign(POSES.top, heroPose());
+    hosted = host === finale ? finalePose() : POSES.top;
     maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     keys = [];
     Object.entries(POSES).forEach(([id, pose]) => {
@@ -464,7 +513,7 @@
 
   const smooth = (t) => t * t * (3 - 2 * t);
   function poseAt(y) {
-    if (!live) return viewW < 768 ? NARROW : POSES.top;
+    if (!roams) return hosted;
     let i = 0;
     while (i < keys.length - 1 && y > keys[i + 1].at) i++;
     const a = keys[i], b = keys[Math.min(i + 1, keys.length - 1)];
@@ -488,15 +537,18 @@
   const ry = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
   const rz = (a) => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
 
+  // The outer ring always faces the visitor enough to read as a ring; the
+  // others tumble inside it. That's why the whole thing sways instead of
+  // turning full circle: edge on, it collapses into a knot.
   const TILT = [
-    { x: 0.62,  z: 0.42,  swing: 0.16, pace: 0.21, spin: 0.16 },
-    { x: 0.95,  z: -0.85, swing: 0.24, pace: 0.27, spin: -0.24 },
-    { x: 0.10,  z: 1.05,  swing: 0.32, pace: 0.33, spin: 0.36 },
+    { x: 0.92,  z: 0.26,  swing: 0.10, pace: 0.21, spin: 0.16 },
+    { x: 0.95,  z: -0.80, swing: 0.20, pace: 0.27, spin: -0.24 },
+    { x: 0.25,  z: 1.05,  swing: 0.28, pace: 0.33, spin: 0.36 },
     { x: 1.25,  z: -0.20, swing: 0.45, pace: 0.41, spin: -0.52 },
   ];
   const ringData = new Float32Array(9 * RINGS);
   function orient(t, pose, leanX, leanY) {
-    const whole = mul(rx(pose.pitch + leanY), mul(ry(leanX + t * 0.05 * (1 - pose.align)), rz(0.18 * (1 - pose.align))));
+    const whole = mul(rx(pose.pitch + leanY), mul(ry(leanX + 0.30 * Math.sin(t * 0.13) * (1 - pose.align)), rz(0.18 * (1 - pose.align))));
     TILT.forEach((r, i) => {
       const loose = 1 - pose.align;
       const m = mul(whole, mul(rx((r.x + Math.sin(t * r.pace + i) * r.swing) * loose),
@@ -520,7 +572,7 @@
   const rippleData = new Float32Array(3 * RIPPLES);
 
   function render(dt) {
-    const y = live ? window.scrollY : 0;
+    const y = roams ? window.scrollY : 0;
     time += dt;
     const want = poseAt(y);
     if (!current) current = { ...want };
@@ -529,19 +581,19 @@
 
     // Hero radius also depends on the width, so the sphere never outgrows
     // a narrow window.
-    const radius = Math.min(current.r * viewH, viewW * 0.40);
+    const radius = Math.min(current.r * viewH, viewW * 0.42);
     const cx = current.x * viewW;
     const cy = (1 - current.y) * viewH;
 
     const px = pointer.seen ? (pointer.x - cx) / viewW : 0;
     const py = pointer.seen ? (viewH - pointer.y - cy) / viewH : 0;
     const lean = 1 - Math.exp(-dt / 0.35);
-    pointer.leanX += (px * 0.7 - pointer.leanX) * lean;
-    pointer.leanY += (-py * 0.5 - pointer.leanY) * lean;
+    pointer.leanX += (px * 0.35 - pointer.leanX) * lean;
+    pointer.leanY += (-py * 0.2 - pointer.leanY) * lean;
     orient(time, current, pointer.leanX, pointer.leanY);
 
     // The key light sits up left and leans towards the cursor
-    let lx = -0.45 + pointer.leanX * 2.6, ly = 0.75 - pointer.leanY * 2.6, lz = 0.85;
+    let lx = -0.45 + pointer.leanX * 5, ly = 0.75 - pointer.leanY * 6, lz = 0.85;
     const ll = Math.hypot(lx, ly, lz);
 
     let n = 0;
@@ -588,11 +640,15 @@
 
   canvas.addEventListener("webglcontextlost", () => { cancelAnimationFrame(raf); giveUp("context lost"); });
 
-  /* ---------------- Still frame: phones, reduced motion ---------------- */
   let raf = 0;
+  // A hosted canvas follows its host's box: rotation, late fonts, an opened
+  // Legal section. The address bar moving doesn't change svh, so it's quiet.
+  const fits = () => canvas.clientWidth === viewW && canvas.clientHeight === viewH;
+
+  /* ---------------- Reduced motion: one still frame ---------------- */
   if (!live) {
     const still = () => {
-      resize();
+      if (!fits()) resize();
       measure();
       reveal = 2;
       current = null;
@@ -601,13 +657,8 @@
       render(0);
     };
     still();
-    let last = window.innerWidth;
-    window.addEventListener("resize", () => {
-      // Phones fire this whenever the address bar moves; only a new width matters
-      if (window.innerWidth === last) return;
-      last = window.innerWidth;
-      still();
-    });
+    new ResizeObserver(still).observe(hero);
+    if (document.fonts) document.fonts.ready.then(still);
     return;
   }
 
@@ -615,19 +666,26 @@
   resize();
   measure();
 
+  // Pointer positions are relative to the canvas, which scrolls when hosted
+  const offsetY = () => (roams ? 0 : canvas.getBoundingClientRect().top);
   window.addEventListener("pointermove", (e) => {
+    const x = e.clientX, y = e.clientY - offsetY();
     if (!pointer.seen) {
-      pointer.lastX = e.clientX;
-      pointer.lastY = e.clientY;
+      pointer.x = pointer.lastX = x;
+      pointer.y = pointer.lastY = y;
       pointer.seen = true;
     }
-    pointer.stir = Math.min(1, pointer.stir + Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) / 90);
-    pointer.x = e.clientX;
-    pointer.y = e.clientY;
+    pointer.stir = Math.min(1, pointer.stir + Math.hypot(x - pointer.x, y - pointer.y) / 90);
+    pointer.x = x;
+    pointer.y = y;
     awakeUntil = performance.now() + 2500;
   }, { passive: true });
+  // A lifted finger is gone: let the ring straighten up again
+  ["pointerup", "pointercancel"].forEach((type) => window.addEventListener(type, (e) => {
+    if (e.pointerType !== "mouse") pointer.seen = false;
+  }, { passive: true }));
   window.addEventListener("pointerdown", (e) => {
-    ripples[nextRipple] = { x: e.clientX, y: e.clientY, at: time };
+    ripples[nextRipple] = { x: e.clientX, y: e.clientY - offsetY(), at: time };
     nextRipple = (nextRipple + 1) % RIPPLES;
     awakeUntil = performance.now() + 2500;
   }, { passive: true });
@@ -636,32 +694,42 @@
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { resize(); measure(); }, 80);
+    // Snap to the new layout: positions are shares of the viewport, so
+    // easing over from the old one would drift the ring across the text
+    resizeTimer = setTimeout(() => { resize(); measure(); current = null; }, 80);
   });
   // Accordions, late fonts and images all move the sections
-  new ResizeObserver(() => measure()).observe(document.body);
+  new ResizeObserver(() => {
+    const refit = !roams && !fits();
+    if (refit) resize();
+    measure();
+    if (refit) current = null;
+  }).observe(document.body);
 
   let last = performance.now();
-  const born = last;
+  let born = last;
   awakeUntil = born + 4000;
   let slow = 0, counted = 0;
+  let onScreen = true;
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
     // The game dialog covers the page: leave the GPU to it
-    if (document.body.classList.contains("game-open")) { last = now; return; }
+    if (!onScreen || document.body.classList.contains("game-open")) { last = now; return; }
 
     // About 60 fps is plenty here, and 30 once nothing is happening. The
     // limits sit well under 16.7 and 33.3 ms, so jitter never drops a frame.
     const gap = now - last;
-    if (gap < (now < awakeUntil ? 12 : 28)) return;
+    const awake = roams && now < awakeUntil;
+    const budget = awake ? 12 : 28;
+    if (gap < budget) return;
     last = now;
 
-    // Two seconds of dropped frames while awake: draw at a lower resolution.
+    // Mostly dropped frames for 120 in a row: draw at a lower resolution.
     // Gaps over 100 ms are a throttled window, not a slow GPU.
-    if (now < awakeUntil && now - born > 3000 && gap < 100) {
+    if ((awake || !roams) && now - born > 3000 && gap < 100) {
       counted++;
-      if (gap > 24) slow++;
+      if (gap > budget * 2) slow++;
       if (counted >= 120) {
         if (slow > 60 && maxDpr > 1) { maxDpr = maxDpr > 1.5 ? 1.5 : 1; resize(); }
         slow = counted = 0;
@@ -673,9 +741,35 @@
   }
   raf = requestAnimationFrame(frame);
 
+  // Phones and tablets: one canvas, two scenes. It moves into whichever of
+  // them is on screen, builds up again there, and stops in between.
+  if (!roams) {
+    const scenes = new IntersectionObserver((entries) => {
+      entries.forEach((e) => { e.target.inView = e.isIntersecting; });
+      const next = [hero, finale].find((el) => el.inView);
+      onScreen = !!next;
+      cancelAnimationFrame(raf);
+      if (!next) return;
+      if (next !== host) {
+        host = next;
+        host.prepend(canvas);
+        resize();
+        measure();
+        current = null;
+        pointer.seen = false;
+        born = performance.now();
+        reveal = 0;
+      }
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    });
+    scenes.observe(hero);
+    scenes.observe(finale);
+  }
+
   document.addEventListener("visibilitychange", () => {
     cancelAnimationFrame(raf);
-    if (document.hidden) return;
+    if (document.hidden || !onScreen) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   });

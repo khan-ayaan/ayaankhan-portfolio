@@ -88,21 +88,18 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <!-- Same gate as the scripts. Set before first paint, so the plain hero name
-       doesn't flash before its tiles fly in; CSS shows it after 3 s regardless. -->
+  <!-- Same gates as the scripts, set before first paint. fx: the full desktop version
+       (hides the plain hero name until its tiles fly in; CSS shows it after 3 s
+       regardless). fx-lite: phones and tablets. Neither: reduced motion. -->
   <script>
-    if ((matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false)) &&
-        !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("fx");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add(
+      matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false) ? "fx" : "fx-lite");
   </script>
 </head>
 <body>
 
-  <!-- Custom cursor (pointer-only, activated via JS) -->
-  <div class="cursor-dot" id="cursor-dot" aria-hidden="true"></div>
-  <div class="cursor-frame" id="cursor-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-
   <header class="nav">
-    <a href="#top" class="nav__logo magnetic" aria-label="Ayaan Khan, back to top">
+    <a href="#top" class="nav__logo" aria-label="Ayaan Khan, back to top">
       <!-- AK ligature: A and K share one stem; the A's crossbar runs into the K's arm -->
       <svg class="nav__mark" viewBox="0 0 64 64" aria-hidden="true">
         <defs><clipPath id="nav-mark-clip"><rect x="0" y="14" width="64" height="36"/></clipPath></defs>
@@ -112,11 +109,11 @@
     </a>
     <button type="button" class="nav__menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
     <nav class="nav__links" id="nav-links" aria-label="Main navigation">
-      <a href="#about" class="magnetic">About</a>
-      <a href="#timeline" class="magnetic">Timeline</a>
-      <a href="#projects" class="magnetic">Projects</a>
-      <a href="#skills" class="magnetic">Skills</a>
-      <a href="#contact" class="magnetic">Contact</a>
+      <a href="#about">About</a>
+      <a href="#timeline">Timeline</a>
+      <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#contact">Contact</a>
     </nav>
   </header>
 
@@ -127,15 +124,15 @@
       <div class="hero__glow" aria-hidden="true"></div>
       <div class="hero__inner">
         <p class="hero__kicker">Zurich, Switzerland</p>
-        <h1 class="hero__name">Ayaan <br>Khan</h1>
+        <h1 class="hero__name" data-quiet>Ayaan <br>Khan</h1>
         <div class="hero__foot" data-quiet>
         <p class="hero__line">
-          Building things at Google. <span lang="de">Applikationsentwickler</span> in the making.
+          Next stop: Google. <span lang="de">Applikationsentwickler</span> in the making.
           <span class="tooltip" data-tip="Grüezi mitenand! 🫡"><svg class="flag-ch" viewBox="0 0 32 32" aria-label="Switzerland" role="img"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></span>
         </p>
         <div class="hero__cta">
-          <a href="#projects" class="btn btn--primary magnetic">See my work</a>
-          <a href="#contact" class="btn btn--ghost magnetic">Get in touch</a>
+          <a href="#projects" class="btn btn--primary">See my work</a>
+          <a href="#contact" class="btn btn--ghost">Get in touch</a>
         </div>
         </div>
       </div>
@@ -144,40 +141,40 @@
     <!-- ============ ABOUT ============ -->
     <section class="section" id="about">
       <div class="section__inner">
-        <h2 class="section__title reveal"><span class="section__num">01</span>About</h2>
+        <h2 class="section__title reveal">About</h2>
         <p class="about__lead" data-quiet>
           Born in India, raised in Zurich since I was 9. I switch between
           <strong>German, Swiss German, English, and Hindi/Urdu</strong>
           without thinking about it. Code's just the fifth language.
         </p>
         <div class="about__grid">
-          <div class="about__portrait frame reveal">
+          <div class="about__portrait frame">
             <img src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy" data-decode>
           </div>
           <div class="about__text" data-quiet>
-            <p class="reveal">
+            <p>
               Currently finishing my Basisjahr at BBC, learning how to build
               great things before the real one starts. Next up is a Software
               Engineering apprenticeship (<strong lang="de">Applikationsentwickler EFZ</strong>)
               at <strong>Google</strong>.
             </p>
-            <p class="reveal">
+            <p>
               On the side, I'm cofounder of
               <a class="about__link" href="https://avtoris.studio" target="_blank" rel="noopener noreferrer">Avtoris</a>.
               We help small businesses build their digital infrastructure,
               starting with a website that actually works for them.
             </p>
-            <p class="reveal">
+            <p>
               I'm also a contributor to
               <a class="about__link" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">Holm</a>,
               an open source notch for Windows in the style of the Dynamic Island
               (<a class="about__link" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">GitHub</a>).
             </p>
-            <p class="reveal">
+            <p>
               Off the keyboard, you'll find me at John&nbsp;Reed lifting, or
               training toward an Ironman.
             </p>
-            <ul class="about__facts reveal">
+            <ul class="about__facts">
             <li><span>Base</span><div>Zurich <svg class="flag-ch" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></div></li>
             <li><span>Languages</span>German, Swiss German, English, Hindi/Urdu</li>
             <li><span>Now</span>Basisjahr @ BBC</li>
@@ -193,29 +190,29 @@
     <!-- ============ TIMELINE ============ -->
     <section class="section" id="timeline">
       <div class="section__inner">
-        <h2 class="section__title reveal"><span class="section__num">02</span>Timeline</h2>
+        <h2 class="section__title reveal">Timeline</h2>
         <ol class="timeline" data-quiet>
-          <li class="timeline__item reveal">
+          <li class="timeline__item">
             <div class="timeline__dot timeline__dot--done"></div>
             <p class="timeline__date">10.07.2026</p>
             <h3 class="timeline__title">Finished Sekundarstufe @ Schulhaus Halden</h3>
           </li>
-          <li class="timeline__item reveal">
+          <li class="timeline__item">
             <div class="timeline__dot timeline__dot--now"></div>
             <p class="timeline__date">Since 08.2026</p>
             <h3 class="timeline__title">Cofounded <a class="about__link" href="https://avtoris.studio" target="_blank" rel="noopener noreferrer">Avtoris</a>, building websites for small businesses</h3>
           </li>
-          <li class="timeline__item reveal">
+          <li class="timeline__item">
             <div class="timeline__dot timeline__dot--now"></div>
             <p class="timeline__date">Now</p>
             <h3 class="timeline__title">Basisjahr @ BBC Altstetten, getting ready for the Google apprenticeship</h3>
           </li>
-          <li class="timeline__item reveal">
+          <li class="timeline__item">
             <div class="timeline__dot timeline__dot--now"></div>
             <p class="timeline__date">Since 11.2026</p>
             <h3 class="timeline__title">Contributor to <a class="about__link" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">Holm</a>, an open source notch for Windows</h3>
           </li>
-          <li class="timeline__item reveal">
+          <li class="timeline__item">
             <div class="timeline__dot"></div>
             <p class="timeline__date">Next year</p>
             <h3 class="timeline__title">@ Google building for billions</h3>
@@ -227,14 +224,14 @@
     <!-- ============ PROJECTS ============ -->
     <section class="section" id="projects">
       <div class="section__inner">
-        <h2 class="section__title reveal"><span class="section__num">03</span>Projects</h2>
+        <h2 class="section__title reveal">Projects</h2>
         <!-- Each card is a custom accordion: the toggle button sits inside the
              heading (a heading inside a button gets dropped by screen readers),
              and the collapsed body is hidden="until-found" so find-in-page can
              still reach it. main.js wires the toggle. -->
         <div class="projects">
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -247,15 +244,15 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>Text, shapes, pictures, tables and charts, with undo for everything, five themes and slide transitions. Present full screen or with a presenter view (next slide, notes, timer) in a second window. Export to PDF, PNG or a file that imports back in. Decks save to your browser as you work. Built with Trio, my workflow with three AI tools, and free software under the GPL.</p>
                 <div class="project__links">
-                  <a class="btn btn--ghost magnetic" href="https://trio.ayaankhan.dev" target="_blank" rel="noopener noreferrer">Try it live ↗</a>
-                  <a class="btn btn--ghost magnetic" href="https://github.com/khan-ayaan/oratis" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://trio.ayaankhan.dev" target="_blank" rel="noopener noreferrer">Try it live ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/oratis" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>JavaScript</li><li>IndexedDB</li><li>Cloudflare</li></ul>
               </div>
             </div>
           </article>
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -268,14 +265,14 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>Claude Code plans, writes the briefs and signs off. Google's Antigravity writes the code. OpenAI's Codex reviews it, takes over bugs that get stuck and draws the images. Briefs are files, not chat, and neither worker can commit, push or delete anything. Trio is two Claude Code skills plus a PowerShell helper, and a build log records who did what, mistakes included.</p>
                 <div class="project__links">
-                  <a class="btn btn--ghost magnetic" href="https://github.com/khan-ayaan/trio" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/khan-ayaan/trio" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>Claude Code</li><li>PowerShell</li><li>AI workflows</li></ul>
               </div>
             </div>
           </article>
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -288,15 +285,15 @@
               <div class="project__body-inner" hidden="until-found">
                 <p>Holm sits at the top of your screen: hover to control music, see downloads and messages as they arrive, check the weather, jot a note, or drop a file on it to send it to a nearby device. It's on the Microsoft Store and open source under Apache 2.0. I contribute to it alongside its maintainers.</p>
                 <div class="project__links">
-                  <a class="btn btn--ghost magnetic" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">holmnotch.ch ↗</a>
-                  <a class="btn btn--ghost magnetic" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
+                  <a class="btn btn--ghost" href="https://holmnotch.ch" target="_blank" rel="noopener noreferrer">holmnotch.ch ↗</a>
+                  <a class="btn btn--ghost" href="https://github.com/ademerci/Holm" target="_blank" rel="noopener noreferrer">Source on GitHub ↗</a>
                 </div>
                 <ul class="project__tags"><li>C#</li><li>.NET</li><li>Avalonia</li><li>Open source</li></ul>
               </div>
             </div>
           </article>
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
                  No aria-hidden here: the Play button inside has to stay reachable. -->
             <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
@@ -312,15 +309,15 @@
                 <p>My project for the <span lang="de">«Einstieg Programmierung»</span> module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.</p>
                 <p class="project__download-note">The browser version is a JavaScript port with the same rules and art. To run the original you need Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run <code>python main.py</code> in the folder.</p>
                 <div class="project__links">
-                  <button type="button" class="btn btn--primary magnetic" data-play-gym>Play in your browser</button>
-                  <a class="btn btn--ghost magnetic" href="downloads/escape-the-gym.zip" download type="application/zip">Download the original (.zip, 104&nbsp;KB)</a>
+                  <button type="button" class="btn btn--primary" data-play-gym>Play in your browser</button>
+                  <a class="btn btn--ghost" href="downloads/escape-the-gym.zip" download type="application/zip">Download the original (.zip, 104&nbsp;KB)</a>
                 </div>
                 <ul class="project__tags"><li>Python</li><li>pygame CE</li><li>OOP</li></ul>
               </div>
             </div>
           </article>
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <div class="project__thumb frame" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -337,7 +334,7 @@
             </div>
           </article>
 
-          <article class="project reveal magnetic-card">
+          <article class="project">
             <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -361,41 +358,17 @@
     <!-- ============ SKILLS ============ -->
     <section class="section" id="skills">
       <div class="section__inner">
-        <h2 class="section__title reveal"><span class="section__num">04</span>Skills</h2>
-        <p class="section__lead reveal">Not the framework of the week. These are the tools I actually build with.</p>
-        <ul class="skills">
-          <li class="skill reveal magnetic-card">
-            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/html5/html5-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>HTML5</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/css3/css3-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>CSS3</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>JavaScript</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/python/python-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>Python</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/git/git-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>Git</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img class="skill__icon--invert" src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/github/github-original.svg" alt="" width="44" height="44" loading="lazy">
-            <span>GitHub</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img class="skill__icon--invert" src="https://cdn.jsdelivr.net/npm/simple-icons@16.34.0/icons/claude.svg" alt="" width="44" height="44" loading="lazy">
-            <span>Claude</span>
-          </li>
-          <li class="skill reveal magnetic-card">
-            <img class="skill__icon--invert" src="https://cdn.jsdelivr.net/npm/simple-icons@16.34.0/icons/claudecode.svg" alt="" width="44" height="44" loading="lazy">
-            <span>Claude Code</span>
-          </li>
+        <h2 class="section__title reveal">Skills</h2>
+        <p class="section__lead" data-quiet>Not the framework of the week. These are the tools I actually build with.</p>
+        <ul class="skills" data-quiet>
+          <li>HTML5</li>
+          <li>CSS3</li>
+          <li>JavaScript</li>
+          <li>Python</li>
+          <li>Git</li>
+          <li>GitHub</li>
+          <li>Claude</li>
+          <li>Claude Code</li>
         </ul>
       </div>
     </section>
@@ -403,24 +376,24 @@
     <!-- ============ CONTACT ============ -->
     <section class="section" id="contact">
       <div class="section__inner">
-        <h2 class="section__title reveal"><span class="section__num">05</span>Contact</h2>
+        <h2 class="section__title reveal">Contact</h2>
         <div class="contact__grid">
           <div class="contact__info" data-quiet>
-            <p class="reveal contact__lead">Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.</p>
-            <a class="contact__link reveal magnetic" href="mailto:ayaan.zurich@gmail.com">
+            <p class="contact__lead">Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.</p>
+            <a class="contact__link" href="mailto:ayaan.zurich@gmail.com">
               <span class="contact__link-label">Email</span>
               ayaan.zurich@gmail.com
             </a>
-            <a class="contact__link reveal magnetic" href="https://github.com/khan-ayaan" target="_blank" rel="noopener noreferrer">
+            <a class="contact__link" href="https://github.com/khan-ayaan" target="_blank" rel="noopener noreferrer">
               <span class="contact__link-label">GitHub</span>
               github.com/khan-ayaan
             </a>
-            <a class="contact__link reveal magnetic" href="https://avtoris.studio" target="_blank" rel="noopener noreferrer">
+            <a class="contact__link" href="https://avtoris.studio" target="_blank" rel="noopener noreferrer">
               <span class="contact__link-label">Avtoris</span>
               avtoris.studio
             </a>
           </div>
-          <form class="contact__form reveal" data-quiet id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
+          <form class="contact__form" data-quiet id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
             <label>
               <span>Name</span>
               <input type="text" name="name" required autocomplete="name" placeholder="Your name">
@@ -440,7 +413,7 @@
               <span>I agree that my message is sent via Formspree to reach Ayaan.
                 Details in <a href="#legal" class="contact__legal-link">Legal &amp; Privacy</a>.</span>
             </label>
-            <button type="submit" class="btn btn--primary magnetic">Send message</button>
+            <button type="submit" class="btn btn--primary">Send message</button>
             <p class="contact__status" id="form-status" role="status"></p>
           </form>
         </div>
@@ -450,23 +423,23 @@
   </main>
 
   <footer class="footer" id="finale">
-    <p>Made with <span class="tooltip" data-tip="…and a lot of coffee ☕">♥</span> in Zürich · © 2026 Ayaan Khan</p>
+    <p data-quiet>Made with <span class="tooltip" data-tip="…and a lot of coffee ☕">♥</span> in Zürich · © 2026 Ayaan Khan</p>
     <details class="legal" id="legal" data-quiet>
       <summary>Legal &amp; Privacy</summary>
       <div class="legal__body">
         <p><strong>Responsible for this site</strong><br>
         Ayaan Khan, Zurich, Switzerland<br>
-        <a href="mailto:ayaan.zurich@gmail.com" class="magnetic">ayaan.zurich@gmail.com</a></p>
+        <a href="mailto:ayaan.zurich@gmail.com">ayaan.zurich@gmail.com</a></p>
         <p><strong>Privacy</strong><br>
         This site sets no cookies, local storage, or trackers of any kind, and uses no analytics,
         which is why there's no cookie banner. It's hosted on GitHub Pages (GitHub, Inc., US) and
-        loads fonts from Google Fonts (Google LLC, US) and scripts and icons from the jsDelivr CDN;
+        loads fonts from Google Fonts (Google LLC, US) and scripts from the jsDelivr CDN;
         these providers may log your IP address abroad as part of normal delivery. GitHub and
         Google are certified under the Data Privacy Framework between Switzerland and the US, which the Federal Council
         recognises as providing adequate protection.</p>
         <p><strong>Contact form</strong><br>
         The name, email address and message you enter are sent to
-        <a href="https://formspree.io/legal/privacy-policy/" class="magnetic">Formspree, Inc. (US)</a>
+        <a href="https://formspree.io/legal/privacy-policy/">Formspree, Inc. (US)</a>
         solely to deliver your message to me. Formspree is not certified under the Data Privacy
         Framework between Switzerland and the US, so this transfer to the US is based on your explicit consent
         (Art. 17 para. 1 lit. a FADP), which you give with the checkbox in the form. If you'd rather
@@ -475,7 +448,7 @@
         Under the Swiss Federal Act on Data Protection (FADP), you can request access to,
         correction of, or deletion of any data concerning you by contacting the address above, and
         may lodge a complaint with the Federal Data Protection and Information Commissioner
-        (<a href="https://www.edoeb.admin.ch" class="magnetic">edoeb.admin.ch</a>).</p>
+        (<a href="https://www.edoeb.admin.ch">edoeb.admin.ch</a>).</p>
       </div>
     </details>
   </footer>

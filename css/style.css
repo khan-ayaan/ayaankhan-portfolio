@@ -51,55 +51,6 @@ a { color: inherit; text-decoration: none; }
   white-space: nowrap;
 }
 
-/* Custom cursor active: hide native cursor (JS adds this class on desktop-class
-   devices only — don't add a (pointer: coarse) rule hiding the dot/frame: Windows
-   touchscreen laptops match it and would end up with no cursor at all) */
-body.has-cursor, body.has-cursor a, body.has-cursor button,
-body.has-cursor input, body.has-cursor textarea, body.has-cursor label,
-body.has-cursor summary {
-  cursor: none;
-}
-
-/* ============ Custom cursor: viewfinder ============
-   Dot + four corner brackets. main.js sizes/moves the frame every
-   frame; over interactive elements it locks onto their edges.
-   `difference` blending keeps both visible over light surfaces. */
-.cursor-dot, .cursor-frame {
-  position: fixed;
-  top: 0; left: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0;
-  mix-blend-mode: difference;
-  transition: opacity 0.2s ease;
-}
-body.has-cursor .cursor-dot, body.has-cursor .cursor-frame { opacity: 1; }
-
-.cursor-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: #fff;
-  /* Parked off-screen until the first mousemove */
-  transform: translate(-100px, -100px) translate(-50%, -50%);
-}
-body.has-cursor .cursor-dot.is-locked { opacity: 0.5; }
-
-.cursor-frame {
-  width: 26px; height: 26px;
-  transform: translate(-100px, -100px);
-}
-.cursor-frame i {
-  position: absolute;
-  width: 7px; height: 7px;
-  border: 0 solid rgba(255, 255, 255, 0.7);
-  transition: width 0.3s ease, height 0.3s ease, border-color 0.3s ease;
-}
-.cursor-frame i:nth-child(1) { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
-.cursor-frame i:nth-child(2) { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
-.cursor-frame i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
-.cursor-frame i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
-.cursor-frame.is-locked i { width: 12px; height: 12px; border-color: #fff; }
-
 /* ============ Backdrop (see ascii-bg.js) ============ */
 #ascii-bg {
   position: fixed;
@@ -110,8 +61,9 @@ body.has-cursor .cursor-dot.is-locked { opacity: 0.5; }
   pointer-events: none;
   z-index: -1;
 }
-/* Phones and reduced motion: one still frame that belongs to the hero */
-#ascii-bg.is-still { position: absolute; bottom: auto; height: 100svh; }
+/* Phones, tablets and reduced motion: it belongs to the hero (and, when it
+   moves, to the closing scene) and scrolls away with it, clear of body text */
+#ascii-bg.is-hosted { position: absolute; }
 
 /* ============ Nav ============ */
 .nav {
@@ -325,17 +277,8 @@ button.btn { cursor: pointer; }
   font-weight: 500;
   line-height: 0.95;
   letter-spacing: -0.055em;
+  margin-left: -0.04em;
   margin-bottom: clamp(2.5rem, 6vw, 5.5rem);
-  display: flex;
-  align-items: flex-start;
-  gap: 0.14em;
-}
-.section__num {
-  font-size: clamp(1rem, 1.6vw, 1.5rem);
-  letter-spacing: 0;
-  line-height: 1;
-  padding-top: 0.45em;
-  color: var(--muted);
 }
 /* main.js splits the word into letters that rise out of this clip */
 .rise { display: inline-flex; overflow: clip; overflow-clip-margin: 0.05em; padding: 0 0.06em 0.16em 0; margin-bottom: -0.16em; }
@@ -413,7 +356,7 @@ button.btn { cursor: pointer; }
 .timeline {
   list-style: none;
   position: relative;
-  max-width: 62rem;
+  max-width: 56rem;
 }
 /* Track, and the part already travelled: it draws itself while scrolling
    where scroll-driven animations exist, and is simply full elsewhere. */
@@ -456,19 +399,6 @@ button.btn { cursor: pointer; }
 }
 .timeline__dot--done { background: var(--text); }
 .timeline__dot--now { background: var(--text); }
-.timeline__dot--now::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: 50%;
-  border: 1px solid var(--text);
-  animation: nowPulse 2.8s var(--ease-out) infinite;
-}
-@keyframes nowPulse {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(3); opacity: 0; }
-}
-
 .timeline__date { font-size: 1.05rem; line-height: 2.1rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .timeline__title {
   font-family: var(--font-head);
@@ -486,22 +416,24 @@ button.btn { cursor: pointer; }
 }
 
 /* ============ Projects ============ */
-/* Wide and narrow shots alternate down the page: 7/5, 5/7, 7/5 */
-.projects {
+/* One row per project: a big shot, and its text beside it */
+.project {
+  position: relative;            /* the toggle's ::after stretches to this box */
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: clamp(3.5rem, 7vw, 7rem) clamp(1.5rem, 3vw, 3rem);
-  align-items: start;
+  grid-template: "shot head" auto "shot body" 1fr / 7fr 5fr;
+  column-gap: clamp(1.75rem, 4vw, 4.5rem);
+  padding: clamp(1.75rem, 3vw, 3.25rem) 0;
+  border-top: 1px solid var(--line);
 }
-.project { grid-column: span 5; }
-.project:nth-child(4n + 1), .project:nth-child(4n) { grid-column: span 7; }
+.project:last-child { border-bottom: 1px solid var(--line); }
+.project__thumb { grid-area: shot; align-self: start; }
+.project__head { grid-area: head; }
+.project__body { grid-area: body; }
 
-@media (max-width: 760px) {
-  .projects { row-gap: 3.5rem; }
-  .project:nth-child(n) { grid-column: 1 / -1; }
+@media (max-width: 860px) {
+  .project { grid-template: "shot" auto "head" auto "body" auto / 1fr; padding: 1.75rem 0 2rem; }
+  .project__head { padding-top: 1.4rem; }
 }
-
-.project { position: relative; }   /* the toggle's ::after stretches to this box */
 
 .project__thumb { aspect-ratio: 16 / 9; } /* the shots' own ratio: nothing gets cropped */
 /* <picture> (animation + reduced-motion still) must not become a box */
@@ -515,20 +447,6 @@ button.btn { cursor: pointer; }
   filter: grayscale(1);
   transition: filter 0.5s ease;
 }
-/* The shot drifts inside its frame while the page scrolls */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .project__thumb img, .about__portrait img {
-      animation: drift linear both;
-      animation-timeline: view();
-    }
-  }
-}
-@keyframes drift {
-  from { transform: translateY(-1.5%) scale(1.035); }
-  to { transform: translateY(1.5%) scale(1.035); }
-}
-
 /* Light-theme screenshots (e.g. the Gmail inbox) would glare on the dark
    page, so they're also dimmed at rest; hover still shows them as-is. */
 .project__thumb--light img { filter: grayscale(1) brightness(0.55) contrast(1.1); }
@@ -567,7 +485,6 @@ button.btn { cursor: pointer; }
   align-items: flex-start;
   justify-content: space-between;
   gap: 1.5rem;
-  padding-top: 1.4rem;
 }
 /* Like a label on a map: the contour lines break around the text */
 .project__head > div { background: var(--bg); box-shadow: 0 0 1rem 0.5rem var(--bg); }
@@ -576,11 +493,12 @@ button.btn { cursor: pointer; }
 
 .project__title {
   font-family: var(--font-head);
-  font-size: clamp(1.6rem, 2.6vw, 2.4rem);
+  font-size: clamp(2rem, 4.2vw, 4rem);
   font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.03em;
-  margin-bottom: 0.45rem;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  margin-bottom: 0.9rem;
+  text-wrap: balance;
 }
 
 .project__toggle {
@@ -595,7 +513,7 @@ button.btn { cursor: pointer; }
 }
 .project__toggle:focus-visible { outline: none; }
 .project__toggle::after { content: ""; position: absolute; inset: 0; }
-.project__oneliner { color: var(--muted); max-width: 32em; text-wrap: pretty; }
+.project__oneliner { color: var(--muted); font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.5; max-width: 28em; text-wrap: pretty; }
 
 .project__chevron {
   flex-shrink: 0;
@@ -752,43 +670,18 @@ button.btn { cursor: pointer; }
   .gym.is-touch .gym__hint { display: none; }
 }
 
-/* The page's custom cursor can't reach the top layer, so the dialog gets
-   the native one back while the page's own is hidden behind it */
-body.has-cursor .gym { cursor: auto; }
-body.has-cursor .gym button { cursor: pointer; }
-body.game-open .cursor-dot, body.game-open .cursor-frame { opacity: 0; }
-
 /* ============ Skills ============ */
 .skills {
   list-style: none;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  border-top: 1px solid var(--line);
-  border-left: 1px solid var(--line);
-}
-/* Fixed 4 columns on wide screens so 8 skills make two even rows */
-@media (min-width: 760px) {
-  .skills { grid-template-columns: repeat(4, 1fr); }
-}
-
-.skill {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(2.5rem, 6vw, 6rem);
-  padding: clamp(1.1rem, 2vw, 2rem);
-  border-right: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
+  max-width: 19em;
   font-family: var(--font-head);
   font-weight: 500;
-  font-size: clamp(1.1rem, 1.6vw, 1.5rem);
-  letter-spacing: -0.02em;
+  font-size: clamp(2rem, 5.6vw, 5.5rem);
+  line-height: 1.12;
+  letter-spacing: -0.045em;
 }
-/* Same rule as the project shots: grey at rest, real colors on hover */
-.skill img { filter: grayscale(1); transition: filter 0.35s ease; }
-.skill:hover img { filter: none; }
-.skill .skill__icon--invert, .skill:hover .skill__icon--invert { filter: invert(1); }
+.skills li { display: inline; }
+.skills li:not(:last-child)::after { content: ", "; color: var(--muted); }
 
 /* ============ Contact ============ */
 .contact__grid {
@@ -905,8 +798,10 @@ body.game-open .cursor-dot, body.game-open .cursor-frame { opacity: 0; }
   font-size: 0.95rem;
 }
 /* Closing scene: the sphere rises behind Contact and re-forms here, with
-   nothing in front of it. Only where the live backdrop runs. */
+   nothing in front of it. Only where the backdrop moves. */
+.footer { position: relative; }
 .fx body:not(.no-field) .footer { padding-top: 92svh; }
+.fx-lite body:not(.no-field) .footer { padding-top: 70svh; }
 .footer .tooltip { color: var(--accent); }
 
 .legal summary {

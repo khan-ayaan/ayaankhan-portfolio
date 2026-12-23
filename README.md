@@ -39,9 +39,9 @@ python -m http.server 8000
 
 ```
 index.html        one-page site (hero, about, timeline, projects, skills, contact)
-css/style.css     dark theme, large type, custom cursor, tooltips, reveal styles
-js/main.js        smooth scroll, cursor, GSAP reveals, phone menu, accordions, form
-js/ascii-bg.js    ASCII engine: the sphere and contour lines (live on desktop, one still frame elsewhere)
+css/style.css     dark theme, large type, tooltips, reveal styles
+js/main.js        smooth scroll, title reveals, phone menu, accordions, form
+js/ascii-bg.js    ASCII engine: the ring and contour lines (whole page on desktop, hero and footer on phones)
 js/hero-text.js   hero name built from tiles (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)

@@ -119,7 +119,7 @@ test('llms.txt has specific when-to-use guidance', () => {
 test('index.html.md mirrors the homepage content', () => {
   const md = read('index.html.md');
   assert.match(md, /^# Ayaan Khan\n/);
-  const sections = [...html.matchAll(/<h2 class="section__title[^"]*"><span[^>]*>\d+<\/span>([^<]+)<\/h2>/g)].map((m) => m[1]);
+  const sections = [...html.matchAll(/<h2 class="section__title[^"]*">([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.equal(sections.length, 5);
   for (const s of sections) assert.ok(md.includes(`\n## ${s}\n`), `Markdown missing section ${s}`);
   const projects = [...html.matchAll(/<h3 class="project__title"><button[^>]*>([^<]+)<\/button><\/h3>/g)].map((m) => m[1]);
