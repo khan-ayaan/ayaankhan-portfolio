@@ -199,11 +199,20 @@
     });
   });
 
+  /* ---------- The footer's year ---------- */
+  const year = document.getElementById("year");
+  if (year) year.textContent = new Date().getFullYear();
+
   /* ---------- Links to #legal open the footer's Legal & Privacy ---------- */
   const legal = document.getElementById("legal");
   document.querySelectorAll('a[href="#legal"]').forEach((link) => {
     link.addEventListener("click", () => { if (legal) legal.open = true; });
   });
+
+  /* ---------- Feedback mode: ayaankhan.dev/?feedback ---------- */
+  if (new URLSearchParams(location.search).has("feedback")) {
+    import("./feedback.js").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
+  }
 
   /* ---------- Easter egg: console greeting ---------- */
   console.log(

@@ -8,6 +8,10 @@
    whole effect costs a few hundred small rects per frame for a second,
    and then the canvas is gone.
 
+   Preparing a cover must never hold up scrolling: the browser reads
+   the image in the background, and the characters are drawn a few
+   milliseconds per frame, one image after the other.
+
    This is a one-off reveal like the ones in main.js, not a running
    effect, so phones get it too. Reduced motion skips it.
    ============================================================ */
@@ -19,6 +23,7 @@
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const CELL_W = 8, CELL_H = 13;
   const DURATION = 1150;
+  const SLICE = 4;        // ms of drawing per frame while preparing
 
   // One glyph sheet for every image
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -42,7 +47,13 @@
     return sheet;
   }
 
-  function cover(img) {
+  const nextFrame = () => new Promise((done) => {
+    // rAF stops in covered windows; don't leave the queue hanging there
+    const timer = setTimeout(done, 200);
+    requestAnimationFrame(() => { clearTimeout(timer); done(); });
+  });
+
+  async function cover(img) {
     const box = img.closest(".frame").getBoundingClientRect();
     if (!box.width || !img.naturalWidth) return null;
     const cols = Math.ceil(box.width / CELL_W), rows = Math.ceil(box.height / CELL_H);
@@ -54,7 +65,10 @@
     const sx = small.getContext("2d", { willReadFrequently: true });
     const scale = Math.max(box.width / img.naturalWidth, box.height / img.naturalHeight);
     const w = box.width / scale, h = box.height / scale;
-    sx.drawImage(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) / 2, w, h, 0, 0, cols, rows);
+    const bitmap = await createImageBitmap(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) / 2, w, h,
+      { resizeWidth: cols, resizeHeight: rows, resizeQuality: "medium" });
+    sx.drawImage(bitmap, 0, 0);
+    bitmap.close();
     const px = sx.getImageData(0, 0, cols, rows).data;
 
     // Stretch to the full ramp, so dark screenshots don't come out empty
@@ -74,7 +88,12 @@
     const ctx = canvas.getContext("2d");
     const g = glyphs();
     const order = new Float32Array(cols * rows);
+    let until = performance.now() + SLICE;
     for (let y = 0; y < rows; y++) {
+      if (performance.now() > until) {
+        await nextFrame();
+        until = performance.now() + SLICE;
+      }
       for (let x = 0; x < cols; x++) {
         const i = y * cols + x;
         const v = Math.min(Math.max((lum[i] - lo) / Math.max(hi - lo, 1), 0), 1) * dim;
@@ -123,31 +142,40 @@
     });
   }, { threshold: 0.3 });
 
-  const covers = new Map();
-  function attach(img) {
-    const c = cover(img);
-    if (!c) return;
+  const covers = new Map();       // img -> its finished cover, waiting to be seen
+  // Already well on screen (reload halfway down, a jump): leave it alone
+  const onScreen = (img) => {
+    const r = img.getBoundingClientRect();
+    return r.top < window.innerHeight * 0.7 && r.bottom > 0;
+  };
+  async function attach(img) {
+    if (onScreen(img)) return;
+    const c = await cover(img);
+    if (!c || onScreen(img)) return;     // it scrolled in while we were drawing
     covers.set(img, c);
     img.closest(".frame").appendChild(c.canvas);
+    seen.observe(img);
   }
+  // One at a time. A cover that can't be made just means a normal photo.
+  let queue = Promise.resolve();
+  const prepare = (img) => { queue = queue.then(() => attach(img)).catch(() => {}); };
+
   // Images still waiting get a new cover when their box changes size
   let resizeTimer;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      [...covers].forEach(([img, c]) => { c.canvas.remove(); attach(img); });
+      [...covers].forEach(([img, c]) => {
+        c.canvas.remove();
+        covers.delete(img);
+        seen.unobserve(img);
+        prepare(img);
+      });
     }, 120);
   });
 
   document.querySelectorAll("img[data-decode]").forEach((img) => {
-    const prepare = () => {
-      // Already well on screen (reload halfway down, a jump): leave it alone
-      const r = img.getBoundingClientRect();
-      if (r.top < window.innerHeight * 0.7 && r.bottom > 0) return;
-      attach(img);
-      if (covers.has(img)) seen.observe(img);
-    };
-    if (img.complete) prepare();
-    else img.addEventListener("load", prepare, { once: true });
+    if (img.complete) prepare(img);
+    else img.addEventListener("load", () => prepare(img), { once: true });
   });
 })();

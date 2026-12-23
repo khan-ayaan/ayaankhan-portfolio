@@ -40,6 +40,7 @@
 
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const LINES = "-/|\\";          // contour glyphs: 0, 45, 90, 135 degrees
+  const NAME_MAX = 25;            // letters of a visitor's name, plus a gap
   const LUT = 64;                 // brightness steps in the ink lookup
   const RINGS = 4;
   const QUIET = 10;               // max text areas the field steps back from
@@ -96,6 +97,10 @@
     uniform vec3  uObject;           // centre xy, radius
     uniform float uGlow;
     uniform vec3  uCam;              // distance (may be inside), lens, height
+    uniform vec3  uUnroll;           // rings opened into lines 0..1, drift, logo 0..1
+    uniform vec3  uShift[RINGS];
+    uniform vec4  uWide;             // half width of each ring's band
+    uniform vec4  uCore;             // the core: ends of a segment (x only), y, radius
     uniform vec4  uBuild;            // how much of each ring stands, 0..1
     uniform vec2  uSwarm;            // characters flying in: strength, target
     uniform float uDune;             // horizon height in px, 0 = no dunes
@@ -103,6 +108,8 @@
     uniform mat3  uRing[RINGS];
     uniform vec4  uQuiet[QUIET];
     uniform float uMargin;           // how far around text the field fades
+    uniform sampler2D uWord;         // the visitor's name, one texel per cell
+    uniform float uBanner;           // how much of it stands, 0..1
     uniform vec3  uRipple[RIPPLES];  // xy, age in seconds
     out vec4 result;
 
@@ -127,7 +134,6 @@
 
     /* ---- Armillary sphere ---- */
     const float RADIUS[4] = float[4](1.00, 0.79, 0.585, 0.385);
-    const float WIDTH[4]  = float[4](0.105, 0.072, 0.055, 0.042);
 
     float band(vec3 p, float r, float w) {
       vec2 d = abs(vec2(length(p.xz) - r, p.y)) - vec2(0.018, w);
@@ -135,19 +141,27 @@
     }
     // Distance to the nearest part; id 0..3 = ring, 9 = core
     float scene(vec3 p, out float id) {
-      float d = length(p) - 0.095;
+      vec3 c = p - vec3(clamp(p.x, uCore.x, uCore.y), uCore.z, 0.0);
+      float d = length(c) - uCore.w;
       id = 9.0;
+      // Opening a ring: its radius grows while its length stays the same, so
+      // it straightens out around the bead
+      float bend = max(1.0 - uUnroll.x, 0.02);
       for (int i = 0; i < RINGS; i++) {
-        vec3 q = uRing[i] * p;
-        float b = band(q, RADIUS[i], WIDTH[i]);
+        vec3 q = uRing[i] * (p - uShift[i]);
+        float wide = RADIUS[i] / bend;
+        q.x += wide - RADIUS[i];
+        float b = band(q, wide, uWide[i]);
         // One bead rides on each ring, so its spin is visible
-        b = min(b, length(q - vec3(RADIUS[i], 0.0, 0.0)) - WIDTH[i] * 1.25);
+        if (uUnroll.z < 0.5) b = min(b, length(q - vec3(wide, 0.0, 0.0)) - uWide[i] * 1.25 * (1.0 - 2.0 * uUnroll.z));
         // Under construction: only the arc that already stands, growing both
         // ways from the bead. Outside it, the distance to the arc's end.
-        if (uBuild[i] < 1.0) {
-          float over = abs(atan(q.z, q.x)) - 3.1416 * uBuild[i];
+        if (uBuild[i] * bend < 1.0) {
+          float over = abs(atan(q.z, q.x)) - 3.1416 * uBuild[i] * bend;
           if (over > 0.0) b = max(b, length(q.xz) * sin(min(over, 1.5708)) + 0.004);
         }
+        // The mark's strokes end level, top and bottom
+        if (uUnroll.z > 0.0) b = max(b, abs(p.y) - mix(4.0, 0.75, uUnroll.z));
         if (b < d) { d = b; id = float(i); }
       }
       return d;
@@ -164,7 +178,8 @@
       vec3 ro = vec3(0.0, uCam.z, uCam.x);
       vec3 rd = normalize(vec3(uv / uCam.y, -1.0));
       float b = dot(ro, rd);
-      float disc = b * b - dot(ro, ro) + 1.3225;  // bounding sphere, r = 1.15
+      float bound = mix(1.15, 3.5, uUnroll.x);    // bounding sphere
+      float disc = b * b - dot(ro, ro) + bound * bound;
       if (disc < 0.0) return -1.0;
       disc = sqrt(disc);
       float t = max(-b - disc, 0.10), far = -b + disc, id = 0.0;
@@ -191,8 +206,11 @@
 
       // Graduation marks, like the degree scale on the real instrument
       int k = int(id + 0.5);
-      vec3 q = uRing[k] * p;
-      float arc = atan(q.z, q.x);
+      vec3 q = uRing[k] * (p - uShift[k]);
+      float bend = max(1.0 - uUnroll.x, 0.02);
+      q.x += RADIUS[k] / bend - RADIUS[k];
+      float along = atan(q.z, q.x) / bend;        // -pi..pi along the band
+      float arc = along + uUnroll.y;
       if (uObject.z * uCam.y / uCam.x < 330.0 && uCam.x > 1.5) {
         float mark = fract(arc * 5.7296);
         lum *= mix(1.0, 0.45, step(0.72, mark) * step(q.y, 0.0));
@@ -200,7 +218,7 @@
         // Up close it is a building: courses of plates with joints between
         // them, no two equally bright, and a few lit windows
         float plates = floor(RADIUS[k] * 44.0);
-        vec2 plate = vec2(arc * plates / 6.28318, (q.y / WIDTH[k] * 0.5 + 0.5) * 3.0);
+        vec2 plate = vec2(arc * plates / 6.28318, (q.y / uWide[k] * 0.5 + 0.5) * 3.0);
         vec2 joint = fract(plate);
         float tone = hash(floor(plate) + float(k) * 17.0);
         lum *= 0.62 + 0.55 * tone;
@@ -208,9 +226,9 @@
         if (tone > 0.93) lum = max(lum, 0.85 * step(0.35, joint.x) * step(joint.x, 0.75));
       }
       // The end that is being built right now glows white
-      if (uBuild[k] < 1.0) {
-        float gap = 3.1416 * uBuild[k] - abs(arc);
-        lum += 1.1 * exp(-gap * 9.0) + 0.35 * exp(-gap * 2.5) * hash(uv * 91.0 + floor(uTime * 18.0));
+      if (uBuild[k] < 1.0 && uUnroll.z < 1.0) {
+        float gap = 3.1416 * uBuild[k] - abs(along);
+        lum += (1.0 - uUnroll.z) * 1.1 * (exp(-gap * 9.0) + 0.32 * exp(-gap * 2.5) * hash(uv * 91.0 + floor(uTime * 18.0)));
       }
       lum *= smoothstep(0.08, 0.55, t);           // parts sweeping past the lens
 
@@ -325,10 +343,30 @@
         lum = max(body * uGlow, 0.04) * hush;
         dir = 0.0;
       } else {
-        float halo = 0.34 * exp(-r * 6.5) * uGlow * hush;
+        float halo = 0.34 * exp(-r * 6.5) * uGlow * hush * (1.0 - uUnroll.x);
         if (halo > land) { lum = halo; dir = 0.0; }
       }
       if (sand >= 0.0) { lum = max(sand * hush, land * 0.5); dir = sandDir; }
+
+      /* A visitor's name in front of the ring: solid letters with a side
+         wall, in a dark clearing. They come up from left to right. */
+      float solid = 0.0;
+      if (uBanner > 0.0) {
+        float go = smoothstep(0.0, 0.12, uBanner * 1.35 - 0.95 * P.x / uView.x - 0.25 * seed);
+        ivec2 last = textureSize(uWord, 0) - 1;
+        float word = texelFetch(uWord, min(at, last), 0).r;
+        float wall = 0.0, near = 0.0;
+        for (int i = 1; i < 3; i++) wall = max(wall, texelFetch(uWord, clamp(at + ivec2(-i, i), ivec2(0), last), 0).r);
+        for (int i = -4; i < 5; i++) for (int j = -2; j < 3; j++) near = max(near, texelFetch(uWord, clamp(at + ivec2(i, j), ivec2(0), last), 0).r);
+        lum *= mix(1.0, 0.55, uBanner) * (1.0 - 0.97 * near * go);
+        lum = max(lum, 0.24 * wall * go);
+        float shine = exp(-pow((P.x + P.y * 0.5) / uView.x * 6.0 - mod(uTime * 1.1, 14.0), 2.0) * 3.0);
+        lum = mix(lum, 0.80 + 0.35 * shine, word * go);
+        // White hot while it is being set
+        lum += word * go * (1.0 - go) * 2.0;
+        if (max(word, wall) * go > 0.1) dir = 0.0;
+        solid = word * go;
+      }
 
       /* Construction: loose characters stream in from everywhere and
          speed up towards the ring that is being built */
@@ -365,6 +403,7 @@
       follow = max(follow, 1.0 - hush);       // no afterglow behind text
       lum = mix(prev.r, lum, follow);
       if (land < 0.02 && body < 0.0 && sand < 0.0) dir = 0.0;
+      if (solid > 0.45) dir = 5.0;            // always the heaviest letter
 
       result = vec4(lum, dir / 8.0, max(heat, 0.0), 1.0);
     }
@@ -378,6 +417,7 @@
     uniform sampler2D uAtlas;
     uniform sampler2D uInk;
     uniform ivec2 uCellPx;
+    uniform int uName;               // letters in the visitor's name, 0 = none
     uniform vec3 uPaper;
     uniform vec3 uType;
     out vec4 result;
@@ -390,11 +430,14 @@
       if (f.r < 0.02) { result = vec4(uPaper, 1.0); return; }
       int dir = int(f.g * 8.0 + 0.5);
       float lum = min(f.r, 1.0);
-      int glyph = dir > 0
+      int glyph = dir == 5 ? ${RAMP.length - 1} : dir > 0
         ? ${RAMP.length - 1} + dir
         : int(texelFetch(uInk, ivec2(int(lum * ${LUT - 1}.0 + 0.5), 0), 0).r * 255.0 + 0.5);
+      // Written in a visitor's name: it runs along every row, shifted a
+      // little from row to row, and brightness comes from the shade alone
+      if (uName > 0 && dir == 0 && lum > 0.2) glyph = ${RAMP.length + LINES.length} + (cell.x + cell.y * 3) % uName;
       float ink = texelFetch(uAtlas, ivec2(glyph * uCellPx.x + inside.x, inside.y), 0).r;
-      float shade = dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
+      float shade = dir == 5 ? lum : dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
       result = vec4(mix(uPaper, uType, ink * shade), 1.0);
     }
   `;
@@ -419,8 +462,8 @@
   let field, glyphs;
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
-    glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uPaper", "uType"]);
+      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uCore", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
+    glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -440,12 +483,16 @@
   }
   const atlasTex = texture(1);
   const inkTex = texture(2);
+  const wordTex = texture(3);
   const buffers = [0, 1].map(() => ({ tex: texture(0), fbo: gl.createFramebuffer() }));
 
   // Draw every glyph at cell size, measure its ink, and build the lookup
   // from brightness to the glyph whose real coverage is closest.
+  let visitor = [];               // a name from js/contact.js, one glyph per entry
+  let atlasCell = [0, 0];
   function buildAtlas(cw, ch) {
-    const chars = [...RAMP, ...LINES];
+    atlasCell = [cw, ch];
+    const chars = [...RAMP, ...LINES, ...visitor];
     const c = document.createElement("canvas");
     c.width = cw * chars.length;
     c.height = ch;
@@ -461,7 +508,7 @@
       x.beginPath();
       x.rect(i * cw, 0, cw, ch);
       x.clip();
-      x.fillText(g, (i + 0.5) * cw, ch * 0.52);
+      x.fillText(g, (i + 0.5) * cw, ch * 0.52, cw * 1.25);
       x.restore();
     });
     const data = x.getImageData(0, 0, c.width, ch).data;
@@ -518,6 +565,7 @@
     });
     gl.useProgram(field.program);
     gl.uniform1i(field.uPrev, 0);
+    gl.uniform1i(field.uWord, 3);
     gl.uniform2f(field.uView, viewW, viewH);
     gl.uniform2f(field.uCell, cw / dpr, ch / dpr);
     gl.uniform1f(field.uMargin, viewW < 600 ? 28 : viewW < 1100 ? 60 : 90);
@@ -526,6 +574,7 @@
     gl.uniform1i(glyphs.uAtlas, 1);
     gl.uniform1i(glyphs.uInk, 2);
     gl.uniform2i(glyphs.uCellPx, cw, ch);
+    gl.uniform1i(glyphs.uName, visitor.length);
     gl.uniform3f(glyphs.uPaper, 11 / 255, 11 / 255, 14 / 255);    // --bg
     gl.uniform3f(glyphs.uType, 233 / 255, 233 / 255, 236 / 255);  // --text
   }
@@ -539,22 +588,30 @@
      it stands, dune the height of the sand (share of the viewport).
      top's and finale's y, r and dune are fitted to the text by colossal().
 
-     The journey: it is built, you fly into it, read About from inside, it
-     folds flat for the timeline, comes apart, and is rebuilt around you. */
+     unroll 0..1 opens the rings into straight strands, turn shows their
+     faces, logo moves the strands onto the strokes of the AK mark.
+
+     The journey: it is built, you fly into it and read About from inside, it
+     folds flat and opens into a line for the timeline, forms the AK mark
+     after Contact, and is rebuilt around you as the great ring.
+     strand, mark and gather are waypoints between sections, see measure(). */
   const POSES = {
-    top:      { x: 0.56, y: 0.40, r: 0.60, glow: 1.35, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.5,  lens: 2.5, rise: 0,     build: 1, dune: 0.38 },
-    about:    { x: 0.66, y: 0.50, r: 0.60, glow: 0.55, align: 0.1,  pitch: 0.30, terrain: 0.7,  cam: 0.15, lens: 2.0, rise: -0.24, build: 1, dune: 0 },
-    timeline: { x: 0.80, y: 0.52, r: 0.62, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
-    projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
-    skills:   { x: 0.94, y: 0.34, r: 0.46, glow: 0.55, align: 0.4,  pitch: 0.60, terrain: 0.8,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
-    contact:  { x: 0.50, y: 0.50, r: 0.60, glow: 0.0,  align: 0,    pitch: 0.34, terrain: 0.9,  cam: 0.9,  lens: 2.0, rise: -0.24, build: 0, dune: 0 },
-    gather:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.0,  align: 0,    pitch: 0.34, terrain: 0.3,  cam: 1.1,  lens: 2.0, rise: -0.20, build: 0.6, dune: 0 },
-    finale:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.45, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.3,  lens: 2.3, rise: 0,     build: 1, dune: 0.2 },
+    top:      { x: 0.56, y: 0.40, r: 0.60, glow: 1.35, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.5,  lens: 2.5, rise: 0,     build: 1, dune: 0.38, unroll: 0, turn: 0, logo: 0 },
+    about:    { x: 0.66, y: 0.50, r: 0.60, glow: 0.55, align: 0.1,  pitch: 0.30, terrain: 0.7,  cam: 0.15, lens: 2.0, rise: -0.24, build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    timeline: { x: 0.80, y: 0.52, r: 0.62, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    strand:   { x: 0.62, y: 0.50, r: 0.66, glow: 0.95, align: 1,    pitch: 1.57, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
+    projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    skills:   { x: 0.94, y: 0.34, r: 0.46, glow: 0.55, align: 0.4,  pitch: 0.60, terrain: 0.8,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    contact:  { x: 0.50, y: 0.50, r: 0.44, glow: 0.2,  align: 1,    pitch: 1.57, terrain: 0.7,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
+    mark:     { x: 0.50, y: 0.50, r: 0.50, glow: 1.7,  align: 1,    pitch: 1.57, terrain: 0.4,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0, logo: 1 },
+    gather:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.0,  align: 0,    pitch: 0.34, terrain: 0.3,  cam: 1.1,  lens: 2.0, rise: -0.20, build: 0.6, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    finale:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.45, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.3,  lens: 2.3, rise: 0,     build: 1, dune: 0.2, unroll: 0, turn: 0, logo: 0 },
   };
   // The great ring rises out of the dunes like an arch: its top touches the
   // top of the screen, its lower half is buried. On tall screens the sides
   // run off the edges. The horizon sits just above the text, so the text
   // always stands on dark sand, on every screen shape.
+  const closing = document.getElementById("ring-form") || finale.querySelector("p");
   const colossal = (skyline) => {
     const r = Math.min(skyline * 0.90, viewW * 0.68);
     const y = Math.max(skyline * 0.90, skyline - r * 0.55);
@@ -568,7 +625,7 @@
   }
   // Closing scene inside the footer: the same, over the footer's text
   function finalePose() {
-    const text = finale.querySelector("p").getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    const text = closing.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
     return { ...POSES.finale, ...colossal(text - viewH * 0.10) };
   }
 
@@ -581,7 +638,7 @@
     Object.assign(POSES.top, heroPose());
     if (roams) {
       // The footer's text ends up at the bottom of the last screen
-      const text = finale.querySelector("p").getBoundingClientRect().top;
+      const text = closing.getBoundingClientRect().top;
       Object.assign(POSES.finale, colossal(viewH - (finale.getBoundingClientRect().bottom - text) - viewH * 0.10));
     }
     hosted = host === finale ? finalePose() : POSES.top;
@@ -596,15 +653,21 @@
       const end = r.bottom + y - viewH * 0.95;
       if (id === "finale") {      // no holding: it builds until the last pixel
         const from = keys[keys.length - 1].at;
-        keys.push({ at: from + (maxScroll - from) * 0.5, pose: POSES.gather }, { at: maxScroll - 40, pose });
+        // In screens of scrolling: the mark forms, stays for more than one
+        // screen, then becomes the ring (.footer's padding makes the room)
+        const at = (screens) => from + viewH * screens;
+        keys.push({ at: at(0.85), pose: POSES.mark }, { at: at(2.05), pose: POSES.mark },
+          { at: at(2.65), pose: POSES.gather }, { at: maxScroll - 40, pose });
         return;
       }
-      keys.push({ at: start, pose }, { at: Math.max(end, start + 1), pose });
+      // The timeline opens the rings while you read down it
+      keys.push({ at: start, pose }, { at: Math.max(end, start + 1), pose: id === "timeline" ? POSES.strand : pose });
     });
     quiet = [...document.querySelectorAll("[data-quiet]")].map((el) => {
       const r = el.getBoundingClientRect();
       return { x0: r.left, x1: r.right, y0: r.top + y, y1: r.bottom + y };
     });
+    drawWord();
   }
 
   const smooth = (t) => t * t * (3 - 2 * t);
@@ -643,12 +706,53 @@
     { x: 1.25,  z: -0.20, swing: 0.45, pace: 0.41, spin: -0.52 },
   ];
   const ringData = new Float32Array(9 * RINGS);
-  function orient(t, pose, leanX, leanY) {
-    const whole = mul(rx(pose.pitch + leanY), mul(ry(leanX + 0.30 * Math.sin(t * 0.13) * (1 - pose.align)), rz(0.18 * (1 - pose.align))));
+  const RADII = [1.00, 0.79, 0.585, 0.385];     // same as RADIUS in the shader
+  const WIDTHS = [0.105, 0.072, 0.055, 0.042];
+  const spun = TILT.map((_, i) => i * 1.9);     // each ring's own rotation
+  const shiftData = new Float32Array(3 * RINGS);
+  const wideData = new Float32Array(RINGS);
+  let drift = 0;
+
+  // The AK mark, in the coordinates of its 64x64 SVG in the nav: one stroke
+  // per ring, from -> to. The core stretches into the A's crossbar.
+  const MARK = 1.5 / 36;                        // SVG units to ring radii
+  const STROKES = [
+    [31, 54, 31, 10], [13.2, 54, 32.8, 10], [38.2, 27.8, 51, 54], [31, 37, 52.1, 10],
+  ].map(([x0, y0, x1, y1], i) => {
+    const length = Math.hypot(x1 - x0, y1 - y0) * MARK;
+    const dx = (x1 - x0) * MARK / length, dy = (y0 - y1) * MARK / length;
+    return {
+      // Columns: band normal to the viewer, band width across, length along
+      m: [0, dy, dx, 0, -dx, dy, 1, 0, 0],
+      shift: [((x0 + x1) / 2 - 32) * MARK, (32 - (y0 + y1) / 2) * MARK, -RADII[i]],
+      build: length / (2 * Math.PI * RADII[i]),
+    };
+  });
+  // Between two rotations: blend, then square the axes up again
+  function blend(a, b, k) {
+    const m = a.map((v, i) => v + (b[i] - v) * k);
+    const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l); };
+    const z = unit([m[2], m[5], m[8]]);
+    const dot = m[0] * z[0] + m[3] * z[1] + m[6] * z[2];
+    const x = unit([m[0] - dot * z[0], m[3] - dot * z[1], m[6] - dot * z[2]]);
+    const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
+  }
+
+  function orient(t, dt, pose, leanX, leanY) {
+    // Strands glide along themselves instead of spinning
+    drift = (drift + dt * 0.12 * pose.unroll) % (2 * Math.PI);
+    const settle = 1 - Math.exp(-dt * 9 * pose.unroll);
+    const whole = mul(mul(ry(pose.turn), rx(pose.pitch + leanY)), mul(ry(leanX + 0.30 * Math.sin(t * 0.13) * (1 - pose.align)), rz(0.18 * (1 - pose.align))));
     TILT.forEach((r, i) => {
       const loose = 1 - pose.align;
-      const m = mul(whole, mul(rx((r.x + Math.sin(t * r.pace + i) * r.swing) * loose),
-        mul(rz((r.z + Math.cos(t * r.pace * 0.8 + i * 2) * r.swing) * loose), ry(t * r.spin + i * 1.9))));
+      spun[i] += dt * r.spin * (1 - pose.unroll);
+      spun[i] += (Math.round(spun[i] / (2 * Math.PI)) * 2 * Math.PI - spun[i]) * settle;
+      let m = mul(whole, mul(rx((r.x + Math.sin(t * r.pace + i) * r.swing) * loose),
+        mul(rz((r.z + Math.cos(t * r.pace * 0.8 + i * 2) * r.swing) * loose), ry(spun[i]))));
+      if (pose.logo > 0) m = blend(m, STROKES[i].m, pose.logo);
+      for (let k = 0; k < 3; k++) shiftData[i * 3 + k] = STROKES[i].shift[k] * pose.logo;
+      wideData[i] = WIDTHS[i] + (2.75 * MARK - WIDTHS[i]) * pose.logo;
       // GLSL wants columns, and we want world -> ring (the transpose), so
       // the row-major local -> world matrix goes up exactly as it is.
       ringData.set(m, i * 9);
@@ -659,6 +763,39 @@
   const pointer = { x: -9999, y: -9999, lastX: -9999, lastY: -9999, stir: 0, leanX: 0, leanY: 0, seen: false };
   const ripples = Array.from({ length: RIPPLES }, () => ({ x: 0, y: 0, at: -99 }));
   let nextRipple = 0;
+
+  /* ---------------- A name in the sky ---------------- */
+  let word = "", banner = 0;      // the text, and how much of it stands
+  function drawWord() {
+    if (!word) return;
+    const skyline = (1 - (roams ? POSES.finale : hosted).dune) * viewH;
+    const c = document.createElement("canvas");
+    c.width = cols;
+    c.height = rows;
+    const x = c.getContext("2d");
+    x.fillStyle = "#000";
+    x.fillRect(0, 0, cols, rows);
+    x.setTransform(cols / viewW, 0, 0, rows / viewH, 0, 0);
+    // One line, or one word per line, whichever gets bigger letters
+    const font = (size) => { x.font = `700 ${size}px "Space Grotesk", sans-serif`; };
+    font(100);
+    const fit = (lines) => Math.min(viewW * 0.86 / Math.max(...lines.map((l) => x.measureText(l).width)) * 100,
+      skyline * 0.58 / (lines.length * 0.86));
+    // A hair space between the letters keeps them apart at this resolution
+    const airy = (l) => [...l].join("\u200a");
+    const lines = [[airy(word)], word.split(" ").map(airy)].sort((a, b) => fit(b) - fit(a))[0];
+    const size = fit(lines);
+    font(size);
+    x.fillStyle = "#fff";
+    x.textAlign = "center";
+    x.textBaseline = "alphabetic";
+    lines.forEach((l, i) => x.fillText(l, viewW / 2, skyline * 0.55 + size * (0.35 + (i - (lines.length - 1) / 2) * 0.86)));
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, wordTex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+  }
   let awakeUntil = 0;             // full frame rate until then, 30 fps after
 
   /* ---------------- Frame ---------------- */
@@ -677,13 +814,24 @@
     const ease = 1 - Math.exp(-dt / 0.28);
     for (const k in want) current[k] += (want[k] - current[k]) * ease;
 
+    // Phones have no scroll journey, so there the mark opens the closing
+    // scene and turns into the ring by itself
+    if (!roams && host === finale && !rebuilt) {
+      const k = 1 - smooth(Math.min(Math.max((buildClock - 0.45) / 0.30, 0), 1));
+      current.logo = current.unroll = k;
+      current.dune = want.dune * (1 - k);
+      current.y = want.y + (0.42 - want.y) * k;
+      current.r = want.r + (Math.min(0.42 * viewW / viewH, 0.4) - want.r) * k;
+    }
+
     // Inner rings first, the great one last, each overlapping the next
     const built = Math.min(current.build, buildClock);
     for (let i = 0; i < RINGS; i++) {
       const t = Math.min(Math.max(built * 1.9 - (RINGS - 1 - i) * 0.3, 0), 1);
       buildData[i] = t >= 1 ? 1 : smooth(t);
+      buildData[i] += (STROKES[i].build * (roams ? 1 : Math.min(buildClock * 8, 1)) - buildData[i]) * current.logo;
     }
-    const swarm = Math.min(1, built * 8, (1 - built) * 5) * Math.min(current.glow, 1);
+    const swarm = Math.min(1, built * 8, (1 - built) * 5) * Math.min(current.glow, 1) * (1 - current.logo);
     const radius = current.r * viewH;
     const cx = current.x * viewW;
     const cy = (1 - current.y) * viewH;
@@ -693,7 +841,7 @@
     const lean = 1 - Math.exp(-dt / 0.35);
     pointer.leanX += (px * 0.35 - pointer.leanX) * lean;
     pointer.leanY += (-py * 0.2 - pointer.leanY) * lean;
-    orient(time, current, pointer.leanX, pointer.leanY);
+    orient(time, dt, current, pointer.leanX, pointer.leanY);
 
     // The key light sits up left and leans towards the cursor
     let lx = -0.45 + pointer.leanX * 5, ly = 0.75 - pointer.leanY * 6, lz = 0.85;
@@ -717,6 +865,10 @@
     gl.uniform1f(field.uTime, time);
     gl.uniform1f(field.uDt, live ? dt : 1);
     gl.uniform1f(field.uReveal, reveal);
+    // The name only stands in the closing scene, once the mark is gone
+    const there = word && current.logo < 0.05 && (roams ? y > maxScroll - viewH * 0.4 : host === finale);
+    banner = Math.min(Math.max(banner + (there ? dt / 1.6 : -dt / 0.4), 0), 1);
+    gl.uniform1f(field.uBanner, banner);
     gl.uniform1f(field.uScroll, y);
     gl.uniform1f(field.uTerrain, current.terrain);
     gl.uniform4f(field.uPointer, pointer.lastX, viewH - pointer.lastY, pointer.x, viewH - pointer.y);
@@ -725,6 +877,12 @@
     gl.uniform1f(field.uGlow, current.glow);
     gl.uniform3f(field.uCam, current.cam, current.lens, current.rise);
     gl.uniform4fv(field.uBuild, buildData);
+    gl.uniform3f(field.uUnroll, current.unroll, drift, current.logo);
+    gl.uniform3fv(field.uShift, shiftData);
+    gl.uniform4fv(field.uWide, wideData);
+    const bar = current.logo * MARK;            // the crossbar, x 20.8 to 31 at y 37
+    gl.uniform4f(field.uCore, -11.2 * bar, -1 * bar, -5 * bar,
+      0.095 * (1 - current.unroll) + 2.6 * MARK * current.logo);
     gl.uniform2f(field.uSwarm, swarm, 0.3 + 0.7 * built);
     gl.uniform1f(field.uDune, Math.max(0, current.dune * viewH));
     gl.uniform3f(field.uLight, lx / ll, ly / ll, lz / ll);
@@ -819,6 +977,8 @@
   awakeUntil = born + CONSTRUCTION * 1000 + 2500;
   let slow = 0, counted = 0;
   let onScreen = true;
+  let rebuilt = false;            // built again from a visitor's name: skip the mark
+  let arrived = 0;                // when the footer came to fill most of the screen
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -834,8 +994,8 @@
     last = now;
 
     // Mostly dropped frames for 120 in a row: draw at a lower resolution.
-    // Gaps over 100 ms are a throttled window, not a slow GPU.
-    if ((awake || !roams) && now - born > 3000 && gap < 100) {
+    // Gaps over 250 ms are a throttled window, not a slow GPU.
+    if ((awake || !roams) && now - born > 3000 && gap < 250) {
       counted++;
       if (gap > budget * 2) slow++;
       if (counted >= 120) {
@@ -844,6 +1004,9 @@
       }
     }
 
+    // On phones the mark waits until the footer fills most of the screen,
+    // then stays for two more seconds
+    if (host === finale && (!arrived || now - arrived < 2000)) born = Math.max(born, now - CONSTRUCTION * 290);
     reveal = Math.min((now - born) / 1000 / INTRO, 1) * 1.1;
     if (buildClock < 1) {
       buildClock = Math.min((now - born) / 1000 / CONSTRUCTION, 1);
@@ -854,11 +1017,34 @@
   }
   raf = requestAnimationFrame(frame);
 
+  // A visitor's name (js/contact.js): the whole field is written in it
+  window.addEventListener("ring:name", ({ detail }) => {
+    const letters = [...detail.name.normalize("NFC").toUpperCase()]
+      .filter((c) => /[\p{L}\p{N} '-]/u.test(c)).join("").trim().replace(/\s+/g, " ");
+    visitor = letters ? [...letters].slice(0, NAME_MAX - 1).concat(" ") : [];
+    gl.useProgram(glyphs.program);
+    gl.uniform1i(glyphs.uName, visitor.length);
+    buildAtlas(...atlasCell);
+    awakeUntil = performance.now() + 2500;
+    if (detail.build || detail.show || !letters) { word = visitor.join("").trim(); drawWord(); }
+    if (!detail.build) return;
+    banner = 0;
+    rebuilt = true;
+    buildClock = 0;
+    born = performance.now() - INTRO * 1000;    // the backdrop itself stays lit
+    awakeUntil = born + CONSTRUCTION * 1000 + 2500;
+  });
+
   // Phones and tablets: one canvas, two scenes. It moves into whichever of
   // them is on screen, builds up again there, and stops in between.
   if (!roams) {
     const scenes = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { e.target.inView = e.isIntersecting; });
+      entries.forEach((e) => {
+        e.target.inView = e.isIntersecting;
+        if (e.target !== finale) return;
+        if (e.intersectionRect.height <= window.innerHeight * 0.6) arrived = 0;
+        else arrived = arrived || performance.now();
+      });
       const next = [hero, finale].find((el) => el.inView);
       onScreen = !!next;
       cancelAnimationFrame(raf);
@@ -870,12 +1056,13 @@
         measure();
         current = null;
         pointer.seen = false;
+        rebuilt = false;
         born = performance.now();
         reveal = buildClock = 0;
       }
       last = performance.now();
       raf = requestAnimationFrame(frame);
-    });
+    }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
     scenes.observe(hero);
     scenes.observe(finale);
   }

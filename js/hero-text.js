@@ -2,8 +2,9 @@
    Ayaan Khan — hero name
    The heading is cut into small square tiles. Each tile shows its
    own piece of the rendered text, so with every tile at home the
-   name is pixel-identical to normal type. On load the tiles fly
-   into place; near the cursor they scatter, then spring back.
+   name is pixel-identical to normal type. Near the cursor they
+   scatter, then spring back. The name never animates in: it is
+   readable from the first frame while the ring is built behind it.
 
    Drawn as WebGL points on a canvas over the <h1>. The real text
    stays in the DOM for layout and screen readers.
@@ -21,10 +22,7 @@
   const heading = document.querySelector(".hero__name");
   if (!heading) return;
 
-  // html.fx (set in the head of index.html) keeps the plain text hidden until
-  // the tiles take over. Without the effect, show it straight away.
-  const showPlainText = () => heading.classList.add("is-plain");
-  if (!desktopClass || reducedMotion) { showPlainText(); return; }
+  if (!desktopClass || reducedMotion) return;
 
   const TILE = 4;         // tile size (CSS px)
   const RADIUS = 120;     // cursor influence radius
@@ -32,13 +30,12 @@
   const STIFF = 95;       // spring back home
   const DAMP = 13;        // just under critical, so tiles settle with a hint of life
   const PAD = 140;        // canvas bleed, so scattered tiles don't clip
-  const INTRO = 1.1;      // seconds until the last tile lands
 
   const canvas = document.createElement("canvas");
   canvas.className = "hero__name-canvas";
   canvas.setAttribute("aria-hidden", "true");
   const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, premultipliedAlpha: true });
-  if (!gl) { showPlainText(); return; }
+  if (!gl) return;
 
   const vertexSrc = `
     attribute vec2 home;    // device px, y down
@@ -85,7 +82,6 @@
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
     console.warn("hero-text disabled:", gl.getProgramInfoLog(program));
-    showPlainText();
     return;
   }
   gl.useProgram(program);
@@ -111,10 +107,6 @@
   let home = new Float32Array(0);    // x, y
   let state = new Float32Array(0);   // offset x, y, opacity, -
   let speed = new Float32Array(0);   // velocity x, y
-  let intro = new Float32Array(0);   // start offset x, y, delay
-  let introAt = 0;                   // seconds into the intro
-  let inIntro = false;
-  let introDone = false;
   let raf = null;
   let lastTime = 0;
   let clientX = -1e4, clientY = -1e4;
@@ -171,7 +163,6 @@
     count = homes.length / 2;
     if (!count) {   // nothing rendered: never swap the name for an empty canvas
       heading.classList.remove("has-tiles");
-      showPlainText();
       return;
     }
     home = new Float32Array(homes);
@@ -189,7 +180,6 @@
     gl.bufferData(gl.ARRAY_BUFFER, home, gl.STATIC_DRAW);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
-    if (!introDone && !document.hidden) startIntro(W);
     draw();
     heading.classList.add("has-tiles");
   }
@@ -201,43 +191,6 @@
     gl.bufferData(gl.ARRAY_BUFFER, state, gl.DYNAMIC_DRAW);
     gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.POINTS, 0, count);
-  }
-
-  /* ---- Intro: tiles rain in from above, left to right ---- */
-  function startIntro(W) {
-    introDone = inIntro = true;
-    introAt = 0;
-    intro = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      const across = home[i * 2] / W;
-      const r = Math.random();
-      intro[i * 3] = (Math.random() - 0.35) * 150 * dpr;
-      intro[i * 3 + 1] = -(40 + 110 * r * r) * dpr;
-      intro[i * 3 + 2] = across * 0.28 + Math.random() * 0.17;
-      state[i * 4 + 2] = 0;
-    }
-    wake();
-    // Throttled or occluded windows barely run rAF: never leave the name
-    // half-built there.
-    setTimeout(() => { if (inIntro) finishIntro(); }, INTRO * 1000 + 700);
-  }
-  function stepIntro(dt) {
-    introAt += dt;
-    for (let i = 0; i < count; i++) {
-      const t = Math.min(Math.max((introAt - intro[i * 3 + 2]) / 0.65, 0), 1);
-      const left = Math.pow(1 - t, 4);
-      state[i * 4] = intro[i * 3] * left;
-      state[i * 4 + 1] = intro[i * 3 + 1] * left;
-      state[i * 4 + 2] = Math.min(t * 3.5, 1);
-    }
-    if (introAt >= INTRO) finishIntro();
-  }
-  function finishIntro() {
-    inIntro = false;
-    state.fill(0);
-    speed.fill(0);
-    for (let i = 0; i < count; i++) state[i * 4 + 2] = 1;
-    draw();
   }
 
   /* ---- Cursor: push out with a slight swirl, spring back ---- */
@@ -281,13 +234,8 @@
     // wake() stored, so clamp at 0 too
     const dt = Math.min(Math.max((now - lastTime) / 1000, 0), 0.032);
     lastTime = now;
-    let moving = true;
-    if (inIntro) {
-      stepIntro(dt);
-    } else {
-      const r = canvas.getBoundingClientRect();
-      moving = step(dt, (clientX - r.left) * dpr, (clientY - r.top) * dpr) || near(r);
-    }
+    const r = canvas.getBoundingClientRect();
+    const moving = step(dt, (clientX - r.left) * dpr, (clientY - r.top) * dpr) || near(r);
     draw();
     // Stop completely once everything is home and the cursor is elsewhere
     raf = moving ? requestAnimationFrame(loop) : null;
@@ -309,7 +257,6 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (raf !== null) { cancelAnimationFrame(raf); raf = null; }
-      inIntro = false;
       build();
     }, 150);
   });
@@ -317,7 +264,6 @@
   canvas.addEventListener("webglcontextlost", () => {
     if (raf !== null) cancelAnimationFrame(raf);
     heading.classList.remove("has-tiles");
-    showPlainText();
     canvas.remove();
   });
 
