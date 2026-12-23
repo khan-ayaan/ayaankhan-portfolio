@@ -88,9 +88,8 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
-  <!-- Same gates as the scripts, set before first paint. fx: the full desktop version
-       (hides the plain hero name until its tiles fly in; CSS shows it after 3 s
-       regardless). fx-lite: phones and tablets. Neither: reduced motion. -->
+  <!-- Same gates as the scripts, set before first paint. fx: the full desktop
+       version. fx-lite: phones and tablets. Neither: reduced motion. -->
   <script>
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add(
       matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false) ? "fx" : "fx-lite");
@@ -232,6 +231,30 @@
         <div class="projects">
 
           <article class="project">
+            <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
+                 No aria-hidden here: the Play button inside has to stay reachable. -->
+            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
+            <div class="project__head">
+              <div>
+                <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
+                <p class="project__oneliner">A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.</p>
+              </div>
+              <span class="project__chevron" aria-hidden="true">↓</span>
+            </div>
+            <div class="project__body">
+              <div class="project__body-inner" hidden="until-found">
+                <p>My project for the <span lang="de">«Einstieg Programmierung»</span> module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.</p>
+                <p class="project__download-note">The browser version is a JavaScript port with the same rules and art. To run the original you need Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run <code>python main.py</code> in the folder.</p>
+                <div class="project__links">
+                  <button type="button" class="btn btn--primary" data-play-gym>Play in your browser</button>
+                  <a class="btn btn--ghost" href="downloads/escape-the-gym.zip" download type="application/zip">Download the original (.zip, 104&nbsp;KB)</a>
+                </div>
+                <ul class="project__tags"><li>Python</li><li>pygame CE</li><li>OOP</li></ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="project">
             <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -272,7 +295,7 @@
             </div>
           </article>
 
-          <article class="project">
+          <article class="project project--small">
             <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -293,31 +316,7 @@
             </div>
           </article>
 
-          <article class="project">
-            <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
-                 No aria-hidden here: the Play button inside has to stay reachable. -->
-            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
-            <div class="project__head">
-              <div>
-                <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
-                <p class="project__oneliner">A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.</p>
-              </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
-            </div>
-            <div class="project__body">
-              <div class="project__body-inner" hidden="until-found">
-                <p>My project for the <span lang="de">«Einstieg Programmierung»</span> module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.</p>
-                <p class="project__download-note">The browser version is a JavaScript port with the same rules and art. To run the original you need Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run <code>python main.py</code> in the folder.</p>
-                <div class="project__links">
-                  <button type="button" class="btn btn--primary" data-play-gym>Play in your browser</button>
-                  <a class="btn btn--ghost" href="downloads/escape-the-gym.zip" download type="application/zip">Download the original (.zip, 104&nbsp;KB)</a>
-                </div>
-                <ul class="project__tags"><li>Python</li><li>pygame CE</li><li>OOP</li></ul>
-              </div>
-            </div>
-          </article>
-
-          <article class="project">
+          <article class="project project--small">
             <div class="project__thumb frame" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
@@ -334,7 +333,7 @@
             </div>
           </article>
 
-          <article class="project">
+          <article class="project project--small">
             <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>

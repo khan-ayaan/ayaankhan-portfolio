@@ -33,6 +33,16 @@ Off the keyboard, you'll find me at John Reed lifting, or training toward an Iro
 
 ## Projects
 
+### Escape the Gym
+
+A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.
+
+My project for the «Einstieg Programmierung» module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.
+
+Play in the browser: press Play on the project card at <https://ayaankhan.dev/#projects>. The browser version is a JavaScript port with the same rules and art. Python original: [escape-the-gym.zip](https://ayaankhan.dev/downloads/escape-the-gym.zip) (104 KB). Needs Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run `python main.py` in the folder. Gameplay preview: <https://ayaankhan.dev/img/project-escape-the-gym-play.webp>
+
+Tags: Python, pygame CE, OOP
+
 ### Oratis
 
 A slide editor that runs in your browser. No account, no build step, and your decks never leave your device.
@@ -62,16 +72,6 @@ Holm sits at the top of your screen: hover to control music, see downloads and m
 Website: <https://holmnotch.ch> · Source: [github.com/ademerci/Holm](https://github.com/ademerci/Holm)
 
 Tags: C#, .NET, Avalonia, Open source
-
-### Escape the Gym
-
-A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.
-
-My project for the «Einstieg Programmierung» module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.
-
-Play in the browser: press Play on the project card at <https://ayaankhan.dev/#projects>. The browser version is a JavaScript port with the same rules and art. Python original: [escape-the-gym.zip](https://ayaankhan.dev/downloads/escape-the-gym.zip) (104 KB). Needs Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run `python main.py` in the folder. Gameplay preview: <https://ayaankhan.dev/img/project-escape-the-gym-play.webp>
-
-Tags: Python, pygame CE, OOP
 
 ### Inside Glattbrugg
 

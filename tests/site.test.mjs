@@ -168,8 +168,8 @@ test('every ASCII pose belongs to an element on the page', () => {
   const poses = read('js/ascii-bg.js').match(/const POSES = \{([\s\S]*?)\n  \};/)[1];
   const ids = [...poses.matchAll(/^    (\w+):/gm)].map((m) => m[1]);
   assert.ok(ids.length >= 6);
-  // "gather" is a waypoint on the way into the footer, not a section
-  for (const id of ids.filter((i) => i !== 'gather')) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
+  // These are waypoints between sections, not sections
+  for (const id of ids.filter((i) => !['strand', 'mark', 'gather'].includes(i))) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
 });
 
 test('404.html is noindex, root-absolute, and points agents to the docs', () => {

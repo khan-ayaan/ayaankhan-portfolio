@@ -42,7 +42,7 @@ index.html        one-page site (hero, about, timeline, projects, skills, contac
 css/style.css     dark theme, large type, tooltips, reveal styles
 js/main.js        smooth scroll, title reveals, phone menu, accordions, form
 js/ascii-bg.js    ASCII engine: the great ring, dunes and contour lines (whole page on desktop, hero and footer on phones)
-js/hero-text.js   hero name built from tiles (desktop only)
+js/hero-text.js   hero name that scatters near the cursor (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
 img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
