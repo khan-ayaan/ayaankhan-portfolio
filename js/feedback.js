@@ -26,8 +26,7 @@ const STYLE = `
   min-height: 2.75rem; padding: 0 1rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
   background: var(--bg); color: var(--text); font: 500 0.9rem var(--font-head); white-space: nowrap; cursor: pointer;
 }
-.fb-bar button:hover, .fb-note button:hover { border-color: #fff; }
-.fb-bar button[aria-pressed="true"], .fb-note button[type="submit"] { background: var(--text); color: var(--bg); }
+.fb-bar button[aria-pressed="true"], .fb-note button[type="submit"] { --ink: var(--bg); --on-ink: var(--text); background: var(--text); color: var(--bg); }
 .fb-bar button:disabled { color: var(--muted); border-color: var(--line); cursor: default; }
 .fb-pin {
   position: absolute; z-index: 90; width: 1.9rem; height: 1.9rem; margin: -0.95rem 0 0 -0.95rem; padding: 0;
@@ -120,12 +119,12 @@ export function start() {
 
   /* ---- Note editor ---- */
   const field = make("textarea", { required: true, maxLength: 1000 });
-  const cancel = make("button", { type: "button", textContent: "Cancel" });
-  const remove = make("button", { type: "button", textContent: "Delete" });
+  const cancel = make("button", { type: "button", className: "ink", textContent: "Cancel" });
+  const remove = make("button", { type: "button", className: "ink", textContent: "Delete" });
   remove.dataset.delete = "";
   const form = make("form", {},
     make("label", {}, "What should change here?", field),
-    make("div", {}, make("button", { type: "submit", textContent: "Save" }), cancel, remove));
+    make("div", {}, make("button", { type: "submit", className: "ink", textContent: "Save" }), cancel, remove));
   const editor = make("dialog", { className: "fb-note" }, form);
   field.dataset.lenisPrevent = "";
   document.body.append(editor);
@@ -197,9 +196,9 @@ export function start() {
   }
 
   /* ---- Bar ---- */
-  const mode = make("button", { type: "button" });
-  const copy = make("button", { type: "button" });
-  const clear = make("button", { type: "button" });
+  const mode = make("button", { type: "button", className: "ink" });
+  const copy = make("button", { type: "button", className: "ink" });
+  const clear = make("button", { type: "button", className: "ink" });
   const bar = make("div", { className: "fb-bar" }, mode, copy, clear);
   bar.setAttribute("role", "group");
   bar.setAttribute("aria-label", "Feedback");

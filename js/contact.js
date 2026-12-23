@@ -57,7 +57,7 @@
 
   const MOODS = { "A website": "website", "An idea": "idea", "A run": "run", "Just saying hi": "wave" };
 
-  let sent = false;
+  let sent = false, thanks = "";
   function reply() {
     const who = firstName(name.value);
     const topic = form.elements.topic.value;
@@ -106,11 +106,50 @@
     if (e.target === message || e.target === name) writing = setTimeout(() => act(topic || "idle"), 3500);
   });
 
+  /* ---------- The letter folds itself and flies (js/flight.js) ---------- */
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const loadFlight = () => import("./flight.js?v=879d08b7");
+  form.addEventListener("focusin", () => { if (!calm.matches) loadFlight().catch(() => {}); }, { once: true });
+
+  // In the picture, the figure catches the plane and thanks
+  function arrived() {
+    clearTimeout(speaking);
+    clearTimeout(writing);
+    act("sent");
+    if (answer) setTimeout(() => { if (sent) answer.textContent = thanks; }, 1500);
+  }
+  const stamp = () => form.classList.add("is-sent");
+  async function takeOff() {
+    if (calm.matches || document.hidden) throw new Error("no flight");
+    const { fly } = await loadFlight();
+    const frame = document.querySelector(".postcard__picture");
+    await fly({
+      form, frame, card: form.closest(".postcard__sheet"), text: message.value,
+      onStart() {
+        form.classList.add("is-away");
+        form.inert = true;
+        form.reset();
+      },
+      onGone() {
+        stamp();
+        // Phones: the picture is above the letter, so the page follows the plane
+        const r = frame.getBoundingClientRect();
+        if (r.top < 0 || r.top + r.height * 0.6 > window.innerHeight) {
+          window.scrollTo({ top: window.scrollY + r.top - Math.max((window.innerHeight - r.height) / 2, 80), behavior: "smooth" });
+        }
+      },
+      onEnter: arrived,
+    });
+  }
+
   /* ---------- Sending (Formspree, AJAX) ---------- */
+  const SPIN = "|/-\\";           // what a terminal shows while it works
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const button = form.querySelector("[type=submit]");
     button.disabled = true;
+    let turns = 0;
+    const spin = setInterval(() => { button.dataset.spin = SPIN[turns++ % SPIN.length]; }, 90);
     status.textContent = "Sending…";
     status.className = "contact__status";
     try {
@@ -121,20 +160,23 @@
       });
       if (!res.ok) throw new Error("Formspree rejected the request");
       sent = true;
-      clearTimeout(speaking);
-      if (answer) answer.textContent = reply();
-      clearTimeout(writing);
-      act("sent");
       const date = document.getElementById("postmark-date");
       if (date) date.textContent = new Date().toLocaleDateString("de-CH", { day: "2-digit", month: "2-digit", year: "numeric" });
-      form.classList.add("is-sent");
-      form.reset();
-      status.textContent = "Merci! Your message is on its way. 🚀";
+      clearInterval(spin);
+      delete button.dataset.spin;
+      // The message is safely delivered. Whatever happens to the plane, say so.
+      status.textContent = "Merci! Your message is on its way.";
       status.classList.add("is-success");
+      thanks = reply();
+      try { await takeOff(); } catch { stamp(); arrived(); form.reset(); }
+      form.classList.remove("is-away");
+      form.inert = false;
     } catch {
       status.textContent = "Hmm, that didn't work. Email me directly instead.";
       status.classList.add("is-error");
     } finally {
+      clearInterval(spin);
+      delete button.dataset.spin;
       button.disabled = false;
     }
   });

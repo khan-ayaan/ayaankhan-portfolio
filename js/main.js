@@ -143,7 +143,7 @@
     const setMenu = (open) => {
       nav.classList.toggle("is-open", open);
       menu.setAttribute("aria-expanded", String(open));
-      menu.textContent = open ? "Close" : "Menu";
+      menu.setAttribute("aria-label", open ? "Close" : "Menu");
       document.documentElement.style.overflow = open ? "hidden" : "";
       behind.forEach((el) => { el.inert = open; });
     };
@@ -191,7 +191,7 @@
      The game module, its art and its font load on demand. Hovering or
      focusing a Play button fetches the module early, so the click is instant. */
   document.querySelectorAll("[data-play-gym]").forEach((btn) => {
-    const load = () => import("./gym.js?v=20fd4394");
+    const load = () => import("./gym.js?v=b255fae9");
     const warm = () => { load().catch(() => {}); };
     btn.addEventListener("pointerenter", warm, { once: true });
     btn.addEventListener("focus", warm, { once: true });
@@ -212,7 +212,7 @@
 
   /* ---------- Feedback mode: ayaankhan.dev/?feedback ---------- */
   if (new URLSearchParams(location.search).has("feedback")) {
-    import("./feedback.js?v=b5bb69e7").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
+    import("./feedback.js?v=3036f76f").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
   }
 
   /* ---------- Easter egg: console greeting ---------- */

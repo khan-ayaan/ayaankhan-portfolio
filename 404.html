@@ -16,13 +16,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=91f4b731">
+  <link rel="stylesheet" href="/css/style.css?v=86d93df1">
   <style>
     .notfound { min-height: 100svh; display: grid; place-items: center; }
     /* three words, so it can't use the size the one-word section titles have */
     .notfound .section__title { font-size: clamp(2.6rem, 8vw, 6.5rem); }
     .notfound p { color: var(--muted); max-width: 36rem; margin-bottom: 1rem; }
-    .notfound a:not(.btn) { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
     .notfound .hero__cta { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }
   </style>
 </head>
@@ -32,14 +31,15 @@
       <h1 class="section__title">Page not found</h1>
       <p>There's no page at this address. This site is a single page, so everything lives on the homepage.</p>
       <p>For AI agents: the profile is available as Markdown at
-        <a href="/index.html.md">ayaankhan.dev/index.html.md</a>, with guidance in
-        <a href="/llms.txt">ayaankhan.dev/llms.txt</a> and all URLs in
-        <a href="/sitemap.xml">ayaankhan.dev/sitemap.xml</a>.</p>
+        <a class="about__link" href="/index.html.md">ayaankhan.dev/index.html.md</a>, with guidance in
+        <a class="about__link" href="/llms.txt">ayaankhan.dev/llms.txt</a> and all URLs in
+        <a class="about__link" href="/sitemap.xml">ayaankhan.dev/sitemap.xml</a>.</p>
       <div class="hero__cta">
         <a href="/" class="btn btn--primary">Back to the homepage</a>
         <a href="/#contact" class="btn btn--ghost">Get in touch</a>
       </div>
     </div>
   </main>
+  <script defer src="/js/buttons.js?v=0609d35f"></script>
 </body>
 </html>

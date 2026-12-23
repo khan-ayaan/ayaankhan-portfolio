@@ -38,7 +38,7 @@
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
         "primaryImageOfPage": "https://ayaankhan.dev/Ayaan_Portrait.webp",
-        "dateModified": "2026-12-23T23:00:00+01:00"
+        "dateModified": "2026-12-24T00:40:00+01:00"
       },
       {
         "@type": "Person",
@@ -94,12 +94,26 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=91f4b731">
+  <link rel="stylesheet" href="css/style.css?v=86d93df1">
   <!-- Same gates as the scripts, set before first paint. fx: the full desktop
        version. fx-lite: phones and tablets. Neither: reduced motion. -->
   <script>
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add(
-      matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false) ? "fx" : "fx-lite");
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      const page = document.documentElement;
+      page.classList.add(
+        matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false) ? "fx" : "fx-lite");
+      // The intro (js/ascii-bg.js) plays for people who come from elsewhere:
+      // not on reload or back, not for a link into the page, not in feedback mode
+      const visit = performance.getEntriesByType("navigation")[0];
+      if (visit && visit.type === "navigate" && !location.hash && !/[?&]feedback/.test(location.search) &&
+          !document.referrer.startsWith(location.origin + "/")) {
+        // It needs a graphics chip, and that has to be known before the page
+        // is covered. The engine goes on with this canvas.
+        window.asciiCanvas = document.createElement("canvas");
+        if (asciiCanvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false,
+          powerPreference: "low-power", failIfMajorPerformanceCaveat: true })) page.classList.add("intro");
+      }
+    }
   </script>
 </head>
 <body>
@@ -109,11 +123,11 @@
       <!-- AK ligature: A and K share one stem; the A's crossbar runs into the K's arm -->
       <svg class="nav__mark" viewBox="0 0 64 64" aria-hidden="true">
         <defs><clipPath id="nav-mark-clip"><rect x="0" y="14" width="64" height="36"/></clipPath></defs>
-        <path clip-path="url(#nav-mark-clip)" d="M15 50 L31 14 L31 50 M20.8 37 H31 L49 14 M38.2 27.8 L49 50" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/>
+        <path clip-path="url(#nav-mark-clip)" pathLength="1" d="M15 50 L31 14 L31 50 M20.8 37 H31 L49 14 M38.2 27.8 L49 50" fill="none" stroke="currentColor" stroke-width="5.5" stroke-linejoin="miter" stroke-miterlimit="10"/>
       </svg>
       <span class="nav__name">Ayaan Khan</span>
     </a>
-    <button type="button" class="nav__menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <button type="button" class="nav__menu ink" aria-label="Menu" aria-expanded="false" aria-controls="nav-links"><span class="swap" aria-hidden="true"><span>Menu</span><span>Close</span></span></button>
     <nav class="nav__links" id="nav-links" aria-label="Main navigation">
       <a href="#about">About</a>
       <a href="#timeline">Timeline</a>
@@ -239,13 +253,13 @@
           <article class="project">
             <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
                  No aria-hidden here: the Play button inside has to stay reachable. -->
-            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="Gameplay of Escape the Gym: a pixel art player trains at a machine while gym monsters roam the room" width="768" height="432" loading="lazy" decoding="async" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
+            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="Gameplay of Escape the Gym: a pixel art player trains at a machine while gym monsters roam the room" width="768" height="432" loading="lazy" decoding="async" data-decode></picture><button type="button" class="project__play ink" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
                 <p class="project__oneliner">A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.</p>
               </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
+              <span class="project__chevron ink" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
@@ -267,7 +281,7 @@
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Oratis</button></h3>
                 <p class="project__oneliner">A slide editor that runs in your browser. No account, no build step, and your decks never leave your device.</p>
               </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
+              <span class="project__chevron ink" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
@@ -288,7 +302,7 @@
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Trio</button></h3>
                 <p class="project__oneliner">One coding job split across three AI tools, each doing the part it's cheapest or best at.</p>
               </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
+              <span class="project__chevron ink" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
@@ -308,7 +322,7 @@
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Holm</button></h3>
                 <p class="project__oneliner">An open source notch for Windows and Linux in the style of the Dynamic Island. I'm a contributor.</p>
               </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
+              <span class="project__chevron ink" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
@@ -329,7 +343,7 @@
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Gmail Digest Bot</button></h3>
                 <p class="project__oneliner">An automated summarizer that turns inbox chaos into one clean daily digest.</p>
               </div>
-              <span class="project__chevron" aria-hidden="true">↓</span>
+              <span class="project__chevron ink" aria-hidden="true">↓</span>
             </div>
             <div class="project__body">
               <div class="project__body-inner" hidden="until-found">
@@ -346,7 +360,7 @@
                 <span class="project__title">More on GitHub</span>
                 <span class="project__oneliner">Everything else I build, and the code behind it.</span>
               </span>
-              <span class="project__chevron" aria-hidden="true">↗</span>
+              <span class="project__chevron ink" aria-hidden="true">↗</span>
             </span>
           </a>
 
@@ -359,7 +373,7 @@
       <div class="section__inner">
         <h2 class="section__title reveal" data-quiet>Skills</h2>
         <p class="section__lead" data-quiet>Not the framework of the week. These are the tools I actually build with.</p>
-        <ul class="skills" data-quiet>
+        <ul class="skills">
           <li><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/html5/html5-plain.svg" alt="" width="56" height="56" loading="lazy">HTML5</li>
           <li><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/css3/css3-plain.svg" alt="" width="56" height="56" loading="lazy">CSS3</li>
           <li><img src="https://cdn.jsdelivr.net/gh/devicons/devicon@v2.16.0/icons/javascript/javascript-plain.svg" alt="" width="56" height="56" loading="lazy">JavaScript</li>
@@ -397,10 +411,10 @@
               <input type="text" name="name" required autocomplete="name" maxlength="80" placeholder="your name"></label>
             <fieldset class="letter__topics">
               <legend>and I want to talk about</legend>
-              <label><input type="radio" name="topic" value="A website"><span>a website</span></label>
-              <label><input type="radio" name="topic" value="An idea"><span>an idea</span></label>
-              <label><input type="radio" name="topic" value="A run"><span>a run</span></label>
-              <label><input type="radio" name="topic" value="Just saying hi"><span>just saying hi</span></label>
+              <label><input type="radio" name="topic" value="A website"><span class="ink">a website</span></label>
+              <label><input type="radio" name="topic" value="An idea"><span class="ink">an idea</span></label>
+              <label><input type="radio" name="topic" value="A run"><span class="ink">a run</span></label>
+              <label><input type="radio" name="topic" value="Just saying hi"><span class="ink">just saying hi</span></label>
             </fieldset>
             <label class="letter__message"><span>Here's the thing:</span>
               <textarea name="message" rows="3" required placeholder="write as you talk"></textarea></label>
@@ -455,6 +469,7 @@
       <div class="legal__body">
         <p><strong>Responsible for this site</strong><br>
         Ayaan Khan, Zurich, Switzerland<br>
+        Postal address available on request by email<br>
         <a href="mailto:ayaan.zurich@gmail.com">ayaan.zurich@gmail.com</a></p>
         <p><strong>Privacy</strong><br>
         This site sets no cookies or trackers of any kind, and uses no analytics,
@@ -484,14 +499,15 @@
   <!-- GSAP + ScrollTrigger and Lenis (smooth scrolling), pinned and integrity-checked (SRI). Bumping a
        version means recomputing its hash from the new file:
        openssl dgst -sha384 -binary gsap.min.js | openssl base64 -A -->
+  <script defer src="js/ascii-bg.js?v=0e02c75c"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="js/ascii-bg.js?v=735f540e"></script>
   <script defer src="js/hero-text.js?v=3ee8eb43"></script>
   <script defer src="js/decode.js?v=a5691303"></script>
-  <script defer src="js/postcard.js?v=e19a41ee"></script>
-  <script defer src="js/contact.js?v=eb6fb276"></script>
-  <script defer src="js/main.js?v=926f8eff"></script>
+  <script defer src="js/postcard.js?v=ff64605a"></script>
+  <script defer src="js/contact.js?v=092c6e9b"></script>
+  <script defer src="js/buttons.js?v=0609d35f"></script>
+  <script defer src="js/main.js?v=abcb2b0a"></script>
 </body>
 </html>

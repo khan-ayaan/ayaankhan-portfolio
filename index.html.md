@@ -98,4 +98,4 @@ Got a project or a question? My inbox is open. Or hit me up if you want to go fo
 
 ## Legal & Privacy
 
-Responsible for this site: Ayaan Khan, Zurich, Switzerland, [ayaan.zurich@gmail.com](mailto:ayaan.zurich@gmail.com). The site sets no cookies or trackers and uses no analytics. Only if you add ?feedback to the address and write notes on the page, those notes stay in your own browser's local storage until you delete them. Full notice: <https://ayaankhan.dev/#legal>.
+Responsible for this site: Ayaan Khan, Zurich, Switzerland, [ayaan.zurich@gmail.com](mailto:ayaan.zurich@gmail.com). Postal address available on request by email. The site sets no cookies or trackers and uses no analytics. Only if you add ?feedback to the address and write notes on the page, those notes stay in your own browser's local storage until you delete them. Full notice: <https://ayaankhan.dev/#legal>.

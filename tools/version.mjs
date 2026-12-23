@@ -10,9 +10,9 @@ import { join } from 'node:path';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const LINK = /(["'](?:\.\/|\/)?)((?:css\/|js\/)?[\w-]+\.(?:css|js))(?:\?v=\w*)?(["'])/g;
 
-// main.js first: it imports the on-demand modules, so its own fingerprint
-// depends on theirs
-export const PAGES = ['js/main.js', 'index.html', '404.html'];
+// main.js and contact.js first: they import the on-demand modules, so their
+// own fingerprints depend on those
+export const PAGES = ['js/main.js', 'js/contact.js', 'index.html', '404.html'];
 
 // Line endings don't count: Git for Windows checks files out with \r\n
 const fingerprint = (text) => createHash('sha256').update(text.replace(/\r\n/g, '\n')).digest('hex').slice(0, 8);

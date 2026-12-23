@@ -27,12 +27,15 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 - `js/hero-text.js` — the hero name, cut into tiles that scatter near the cursor, desktop only (see below).
 - `js/decode.js` — `img[data-decode]` inside a `.frame` starts as ASCII and resolves into the photo once, on first view.
 - `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions, the year in the footer.
+- `js/buttons.js` — hover, tap and focus of every button (see below).
+- `js/flight.js` — the sent letter folds into a paper plane (see Contact postcard). Loaded on demand.
 - `js/postcard.js` — the living ASCII Zürich on the contact postcard; `js/contact.js` — the letter next to it, sending, and the name form in the footer (see below).
 - `js/feedback.js` — notes on the page itself with `/?feedback` (see below). Loaded on demand.
 - `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
 - `css/style.css` — dark monochrome theme: large type, hairlines instead of boxed cards, three large projects with a row of small ones below (`.project--small`; the last tile, `.project--more`, is a plain link to GitHub), tooltips, accordion styles. The timeline line uses a CSS scroll-driven animation inside `@supports`, so it costs no JS and is simply static elsewhere.
 - `img/` — 16:9 project thumbnails (real screenshots of each project), shown in 16:9 frames so nothing is cropped. Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
 - `downloads/` — files visitors can download. `escape-the-gym.zip` is the pygame game (code, assets, README, requirements, the font's `OFL.txt`; no `leaderboard.json`, which holds classmates' names). Its size is quoted in the card's link text and in `index.html.md`; update both if the zip changes.
+- `img/ring-wide.webp`, `img/ring-tall.webp` — the finished ring for visitors without a graphics chip, drawn with `og/ring.html`. `STILL` in `ascii-bg.js` holds where the horizon and the centre are in them.
 - `og-image.png` — 1200×630 link-preview image referenced by the `og:`/`twitter:` meta tags (absolute URLs). It's a headless-Chrome screenshot of `og/template.html`, which loads the real `js/ascii-bg.js` in reduced-motion mode (one still frame). Edit the template and regenerate with the command in its header comment rather than editing the PNG, then bump `?v=` in `index.html`. The template relies on the `.hero`, `.hero__kicker` and `data-quiet` hooks and on the hero pose's `x: 0.56`; if those change in the engine, check the image too.
 
 Conventions that span files:
@@ -41,12 +44,29 @@ Conventions that span files:
 - **Motion gates**: an inline script in the `index.html` head sorts visitors into three groups before first paint, and the scripts repeat the same test:
   - `html.fx` — desktop-class: `(pointer: fine)` **or** `navigator.userAgentData.mobile === false`. Gets everything: Lenis, tile text, the ASCII engine behind the whole page.
   - `html.fx-lite` — phones and tablets. The ASCII engine runs only in the hero and the footer; native scrolling, plain hero name.
-  - neither class — `prefers-reduced-motion`. One still ASCII frame in the hero, nothing moves. Visitors **without a graphics chip** end up here too: `ascii-bg.js` asks for WebGL2 with `failIfMajorPerformanceCaveat`, and if that fails it removes both classes and draws the still frame, because the processor would need about 65 ms per frame and block the page. `hero-text.js` and `postcard.js` make the same check. Google's PageSpeed test runs on such a machine.
+  - neither class — `prefers-reduced-motion`. One still ASCII frame in the hero, nothing moves. Visitors **without a graphics chip** end up here too: `ascii-bg.js` asks for WebGL2 with `failIfMajorPerformanceCaveat`, and if that fails it removes both classes and draws a finished picture of the ring (`STILL`), because the processor would need about 65 ms per frame and block the page. It goes onto a canvas, not into an `<img>`, so it never counts as the page's largest content. `hero-text.js` and `postcard.js` make the same check. Google's PageSpeed test runs on such a machine.
 
   One-off reveals (section titles, `decode.js`) only check reduced motion. Keep new effects behind the same gates. The UA-CH half exists because Chrome on Windows touchscreen laptops reports `pointer: coarse` and `any-pointer: fine` = false even with a touchpad, which hid every effect on the owner's own laptop. Don't narrow it back to `(pointer: fine)` alone.
 - **Behavior classes**: `.reveal` opts into the scroll-triggered reveal (only the section titles use it), `.tooltip` + `data-tip` renders a CSS tooltip.
 - **`data-quiet`** marks text the ASCII engine must stay clear of: it dims itself around those boxes. Put it on any new block of text that sits straight on the backdrop. At most 10 can be near the viewport at once (`QUIET`); any beyond that are ignored.
-- Script order in `index.html` matters (all are `defer`, which keeps the order and never blocks the first paint): the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other scripts are self-contained; `contact.js` talks to `ascii-bg.js` and `postcard.js` only through window events.
+- Script order in `index.html` matters (all are `defer`, which keeps the order and never blocks the first paint): `ascii-bg.js` comes first, so the intro doesn't wait for a CDN, and the GSAP, ScrollTrigger and Lenis CDN scripts come before `main.js`. The other scripts are self-contained; `contact.js` talks to `ascii-bg.js` and `postcard.js` only through window events.
+
+## Buttons (`js/buttons.js`)
+
+The owner wants an animation on **every** button, on hover. One system: `.btn`, or `.ink` on anything else that is pressed. Ink floods in from the spot where the cursor entered and drains to where it left, the label rolls over letter by letter, arrows fly in the direction they point, `.btn` leans a little towards the cursor. `--ink` and `--on-ink` are the two colors.
+
+- **State is the class `.is-hot`, set from pointer events, never a `(hover: hover)` media query**: the owner's laptop reports no hover at all. Fingers get the ink for the length of a tap, the keyboard on focus.
+- The label is cut into letters on the first hover only (`split`), so the page itself keeps plain text. The word stays in `.sr-only`. Styles on `span`s inside a button must therefore be as narrow as `.letter__topics .ink`, or they hit the letters too.
+- `.project` and the letter's topics are hosts for the `.ink` inside them.
+
+## Intro (`html.intro`)
+
+The name is typed in huge characters, then the camera pulls back and it turns out to be one line of the great ring, which is being built around it. 2.75 s, skipped five times faster by any click, key or scroll.
+
+- The inline script in the `index.html` head decides: not with reduced motion, on reload, back, a `#` link, `?feedback`, or when coming from the site itself. Nothing is stored (the privacy text says the feedback notes are the only storage). It also creates the canvas (`window.asciiCanvas`), because without a graphics chip there is no intro and that must be known before the page is covered.
+- `ascii-bg.js` runs it: pass 2 is replaced by `zoomSrc`, a camera over the same characters with big glyph drawings. `aimIntro()` turns the great ring so that the name lies on it.
+- The page is complete underneath the whole time, so the paint metrics don't change. `uncover()` swaps `intro` for `intro-done` shortly before the end and the text comes in.
+- **The page must never stay covered**: CSS lifts the cover after 2.5 s if the engine never started, a timer ends a stuck intro after 5 s, and leaving the hero ends it too. Keep all three.
 
 ## Project accordions
 
@@ -98,6 +118,7 @@ A white postcard, the one light surface on the page. `.postcard` redefines the c
 - `js/postcard.js` is the picture: Zürich in greys on a tiny canvas, one pixel per character, which a small WebGL2 shader writes as letters. The sky, the clock and the caption follow the real time in Zürich. It draws about 15 times a second and only while on screen; reduced motion gets a still picture per mood; without WebGL2 the small canvas is shown enlarged. Don't go back to `fillText` per letter: it took over 20 ms a frame.
 - The card tilts in with a CSS scroll-driven animation. **Never add `.reveal` to it**: GSAP would bake the tilt into its own transform and the card stays crooked. `#contact` clips sideways, or the tilted card makes the page wider than a phone.
 - "Merci", the paper plane and the postmark come only after Formspree has accepted the message. On an error the text stays in the form.
+- `js/flight.js` is the plane: `copyLetter()` draws the filled form onto a texture, `pieces()` cuts the sheet along the creases of a classic dart, `folded()` turns each piece about its crease, `SCORE` holds the timing. `postcard.js` carries on with the same plane in ASCII. `body.letter-flies` pauses the ring meanwhile. **If the look of the form changes, change `copyLetter()` too**: at `fly.at(0)` the copy must lie exactly on the real form (`fly.at(seconds)` freezes the flight, `fly.go()` lets it run on). Without WebGL2, with reduced motion or in a hidden tab the letter is simply stamped.
 - Every field sent must be named in the Legal & Privacy text, and the consent checkbox must stay (see the comment in `index.html`).
 
 ## Ring from a name
