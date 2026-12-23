@@ -618,9 +618,11 @@
       const end = r.bottom + y - viewH * 0.95;
       if (id === "finale") {      // no holding: it builds until the last pixel
         const from = keys[keys.length - 1].at;
-        const at = (share) => from + (maxScroll - from) * share;
-        keys.push({ at: at(0.35), pose: POSES.mark }, { at: at(0.48), pose: POSES.mark },
-          { at: at(0.74), pose: POSES.gather }, { at: maxScroll - 40, pose });
+        // In screens of scrolling: the mark forms, stays for more than one
+        // screen, then becomes the ring (.footer's padding makes the room)
+        const at = (screens) => from + viewH * screens;
+        keys.push({ at: at(0.85), pose: POSES.mark }, { at: at(2.05), pose: POSES.mark },
+          { at: at(2.65), pose: POSES.gather }, { at: maxScroll - 40, pose });
         return;
       }
       // The timeline opens the rings while you read down it
@@ -902,7 +904,7 @@
   awakeUntil = born + CONSTRUCTION * 1000 + 2500;
   let slow = 0, counted = 0;
   let onScreen = true;
-  let arrived = false;            // the footer fills most of the screen
+  let arrived = 0;                // when the footer came to fill most of the screen
 
   function frame(now) {
     raf = requestAnimationFrame(frame);
@@ -918,8 +920,8 @@
     last = now;
 
     // Mostly dropped frames for 120 in a row: draw at a lower resolution.
-    // Gaps over 100 ms are a throttled window, not a slow GPU.
-    if ((awake || !roams) && now - born > 3000 && gap < 100) {
+    // Gaps over 250 ms are a throttled window, not a slow GPU.
+    if ((awake || !roams) && now - born > 3000 && gap < 250) {
       counted++;
       if (gap > budget * 2) slow++;
       if (counted >= 120) {
@@ -928,8 +930,9 @@
       }
     }
 
-    // On phones the mark waits until the footer fills most of the screen
-    if (host === finale && !arrived) born = Math.max(born, now - CONSTRUCTION * 290);
+    // On phones the mark waits until the footer fills most of the screen,
+    // then stays for two more seconds
+    if (host === finale && (!arrived || now - arrived < 2000)) born = Math.max(born, now - CONSTRUCTION * 290);
     reveal = Math.min((now - born) / 1000 / INTRO, 1) * 1.1;
     if (buildClock < 1) {
       buildClock = Math.min((now - born) / 1000 / CONSTRUCTION, 1);
@@ -946,7 +949,9 @@
     const scenes = new IntersectionObserver((entries) => {
       entries.forEach((e) => {
         e.target.inView = e.isIntersecting;
-        if (e.target === finale) arrived = e.intersectionRect.height > window.innerHeight * 0.6;
+        if (e.target !== finale) return;
+        if (e.intersectionRect.height <= window.innerHeight * 0.6) arrived = 0;
+        else arrived = arrived || performance.now();
       });
       const next = [hero, finale].find((el) => el.inView);
       onScreen = !!next;

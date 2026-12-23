@@ -126,8 +126,7 @@
         <h1 class="hero__name" data-quiet>Ayaan Khan</h1>
         <div class="hero__foot" data-quiet>
         <p class="hero__line">
-          Cofounder of Avtoris. <br>Software engineering apprentice at Google.
-          <span class="tooltip" data-tip="Grüezi mitenand! 🫡"><svg class="flag-ch" viewBox="0 0 32 32" aria-label="Switzerland" role="img"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></span>
+          Cofounder of Avtoris. <br>Software engineering apprentice at <span class="hero__keep">Google. <span class="tooltip" data-tip="Grüezi mitenand! 🫡"><svg class="flag-ch" viewBox="0 0 32 32" aria-label="Switzerland" role="img"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></span></span>
         </p>
         <div class="hero__cta">
           <a href="#projects" class="btn btn--primary">See my work</a>
@@ -148,7 +147,7 @@
         </p>
         <div class="about__grid">
           <div class="about__portrait frame">
-            <img src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy" data-decode>
+            <img src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy" decoding="async" data-decode>
           </div>
           <div class="about__text" data-quiet>
             <p>
@@ -233,7 +232,7 @@
           <article class="project">
             <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
                  No aria-hidden here: the Play button inside has to stay reachable. -->
-            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
+            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" decoding="async" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
@@ -255,7 +254,7 @@
           </article>
 
           <article class="project">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Oratis</button></h3>
@@ -276,7 +275,7 @@
           </article>
 
           <article class="project">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Trio</button></h3>
@@ -296,7 +295,7 @@
           </article>
 
           <article class="project project--small">
-            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
+            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Holm</button></h3>
@@ -317,7 +316,7 @@
           </article>
 
           <article class="project project--small">
-            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
+            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Inside Glattbrugg</button></h3>
@@ -334,7 +333,7 @@
           </article>
 
           <article class="project project--small">
-            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" data-decode></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" decoding="async" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Gmail Digest Bot</button></h3>
@@ -430,8 +429,10 @@
         Ayaan Khan, Zurich, Switzerland<br>
         <a href="mailto:ayaan.zurich@gmail.com">ayaan.zurich@gmail.com</a></p>
         <p><strong>Privacy</strong><br>
-        This site sets no cookies, local storage, or trackers of any kind, and uses no analytics,
-        which is why there's no cookie banner. It's hosted on GitHub Pages (GitHub, Inc., US) and
+        This site sets no cookies or trackers of any kind, and uses no analytics,
+        which is why there's no cookie banner. It saves nothing in your browser, with one exception:
+        if you add ?feedback to the address and write notes on the page, those notes stay in your
+        browser's local storage until you delete them. They are never sent anywhere. The site is hosted on GitHub Pages (GitHub, Inc., US) and
         loads fonts from Google Fonts (Google LLC, US) and scripts from the jsDelivr CDN;
         these providers may log your IP address abroad as part of normal delivery. GitHub and
         Google are certified under the Data Privacy Framework between Switzerland and the US, which the Federal Council

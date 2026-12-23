@@ -8,7 +8,7 @@
    createGame() is the whole simulation and never touches the DOM
    (tests/gym.test.mjs runs it in Node). Below it: drawing, input
    and the <dialog>. Scores live in memory only: the privacy text
-   promises no cookies and no local storage.
+   promises that only ?feedback notes are saved in the browser.
    ============================================================ */
 
 export const WIDTH = 960;

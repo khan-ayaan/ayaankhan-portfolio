@@ -45,6 +45,7 @@ js/ascii-bg.js    ASCII engine: the great ring, dunes and contour lines (whole p
 js/hero-text.js   hero name that scatters near the cursor (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
+js/feedback.js    notes on the page itself, only with ?feedback in the address (loaded on demand)
 img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
 fonts/            Press Start 2P for the game, with its OFL licence
 downloads/        downloadable files (escape-the-gym.zip, the pygame game)

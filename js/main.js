@@ -233,6 +233,11 @@
     });
   }
 
+  /* ---------- Feedback mode: ayaankhan.dev/?feedback ---------- */
+  if (new URLSearchParams(location.search).has("feedback")) {
+    import("./feedback.js").then((m) => m.start()).catch((err) => console.warn("Feedback mode failed to load:", err));
+  }
+
   /* ---------- Easter egg: console greeting ---------- */
   console.log(
     "%c👋 Grüezi!",
