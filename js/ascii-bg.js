@@ -40,6 +40,7 @@
 
   const RAMP = " .:~rciunzyhkaAKZHN@";
   const LINES = "-/|\\";          // contour glyphs: 0, 45, 90, 135 degrees
+  const NAME_MAX = 25;            // letters of a visitor's name, plus a gap
   const LUT = 64;                 // brightness steps in the ink lookup
   const RINGS = 4;
   const QUIET = 10;               // max text areas the field steps back from
@@ -393,6 +394,7 @@
     uniform sampler2D uAtlas;
     uniform sampler2D uInk;
     uniform ivec2 uCellPx;
+    uniform int uName;               // letters in the visitor's name, 0 = none
     uniform vec3 uPaper;
     uniform vec3 uType;
     out vec4 result;
@@ -408,6 +410,9 @@
       int glyph = dir > 0
         ? ${RAMP.length - 1} + dir
         : int(texelFetch(uInk, ivec2(int(lum * ${LUT - 1}.0 + 0.5), 0), 0).r * 255.0 + 0.5);
+      // Written in a visitor's name: it runs along every row, shifted a
+      // little from row to row, and brightness comes from the shade alone
+      if (uName > 0 && dir == 0 && lum > 0.2) glyph = ${RAMP.length + LINES.length} + (cell.x + cell.y * 3) % uName;
       float ink = texelFetch(uAtlas, ivec2(glyph * uCellPx.x + inside.x, inside.y), 0).r;
       float shade = dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
       result = vec4(mix(uPaper, uType, ink * shade), 1.0);
@@ -435,7 +440,7 @@
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
       "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uCore", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
-    glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uPaper", "uType"]);
+    glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -459,8 +464,11 @@
 
   // Draw every glyph at cell size, measure its ink, and build the lookup
   // from brightness to the glyph whose real coverage is closest.
+  let visitor = [];               // a name from js/contact.js, one glyph per entry
+  let atlasCell = [0, 0];
   function buildAtlas(cw, ch) {
-    const chars = [...RAMP, ...LINES];
+    atlasCell = [cw, ch];
+    const chars = [...RAMP, ...LINES, ...visitor];
     const c = document.createElement("canvas");
     c.width = cw * chars.length;
     c.height = ch;
@@ -476,7 +484,7 @@
       x.beginPath();
       x.rect(i * cw, 0, cw, ch);
       x.clip();
-      x.fillText(g, (i + 0.5) * cw, ch * 0.52);
+      x.fillText(g, (i + 0.5) * cw, ch * 0.52, cw * 1.25);
       x.restore();
     });
     const data = x.getImageData(0, 0, c.width, ch).data;
@@ -541,6 +549,7 @@
     gl.uniform1i(glyphs.uAtlas, 1);
     gl.uniform1i(glyphs.uInk, 2);
     gl.uniform2i(glyphs.uCellPx, cw, ch);
+    gl.uniform1i(glyphs.uName, visitor.length);
     gl.uniform3f(glyphs.uPaper, 11 / 255, 11 / 255, 14 / 255);    // --bg
     gl.uniform3f(glyphs.uType, 233 / 255, 233 / 255, 236 / 255);  // --text
   }
@@ -577,6 +586,7 @@
   // top of the screen, its lower half is buried. On tall screens the sides
   // run off the edges. The horizon sits just above the text, so the text
   // always stands on dark sand, on every screen shape.
+  const closing = document.getElementById("ring-form") || finale.querySelector("p");
   const colossal = (skyline) => {
     const r = Math.min(skyline * 0.90, viewW * 0.68);
     const y = Math.max(skyline * 0.90, skyline - r * 0.55);
@@ -590,7 +600,7 @@
   }
   // Closing scene inside the footer: the same, over the footer's text
   function finalePose() {
-    const text = finale.querySelector("p").getBoundingClientRect().top - canvas.getBoundingClientRect().top;
+    const text = closing.getBoundingClientRect().top - canvas.getBoundingClientRect().top;
     return { ...POSES.finale, ...colossal(text - viewH * 0.10) };
   }
 
@@ -603,7 +613,7 @@
     Object.assign(POSES.top, heroPose());
     if (roams) {
       // The footer's text ends up at the bottom of the last screen
-      const text = finale.querySelector("p").getBoundingClientRect().top;
+      const text = closing.getBoundingClientRect().top;
       Object.assign(POSES.finale, colossal(viewH - (finale.getBoundingClientRect().bottom - text) - viewH * 0.10));
     }
     hosted = host === finale ? finalePose() : POSES.top;
@@ -747,7 +757,7 @@
 
     // Phones have no scroll journey, so there the mark opens the closing
     // scene and turns into the ring by itself
-    if (!roams && host === finale) {
+    if (!roams && host === finale && !rebuilt) {
       const k = 1 - smooth(Math.min(Math.max((buildClock - 0.45) / 0.30, 0), 1));
       current.logo = current.unroll = k;
       current.dune = want.dune * (1 - k);
@@ -904,6 +914,7 @@
   awakeUntil = born + CONSTRUCTION * 1000 + 2500;
   let slow = 0, counted = 0;
   let onScreen = true;
+  let rebuilt = false;            // built again from a visitor's name: skip the mark
   let arrived = 0;                // when the footer came to fill most of the screen
 
   function frame(now) {
@@ -943,6 +954,22 @@
   }
   raf = requestAnimationFrame(frame);
 
+  // A visitor's name (js/contact.js): the whole field is written in it
+  window.addEventListener("ring:name", ({ detail }) => {
+    const letters = [...detail.name.normalize("NFC").toUpperCase()]
+      .filter((c) => /[\p{L}\p{N} '-]/u.test(c)).join("").trim().replace(/\s+/g, " ");
+    visitor = letters ? [...letters].slice(0, NAME_MAX - 1).concat(" ") : [];
+    gl.useProgram(glyphs.program);
+    gl.uniform1i(glyphs.uName, visitor.length);
+    buildAtlas(...atlasCell);
+    awakeUntil = performance.now() + 2500;
+    if (!detail.build) return;
+    rebuilt = true;
+    buildClock = 0;
+    born = performance.now() - INTRO * 1000;    // the backdrop itself stays lit
+    awakeUntil = born + CONSTRUCTION * 1000 + 2500;
+  });
+
   // Phones and tablets: one canvas, two scenes. It moves into whichever of
   // them is on screen, builds up again there, and stops in between.
   if (!roams) {
@@ -964,6 +991,7 @@
         measure();
         current = null;
         pointer.seen = false;
+        rebuilt = false;
         born = performance.now();
         reveal = buildClock = 0;
       }

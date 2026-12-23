@@ -1,7 +1,7 @@
 /* ============================================================
    Ayaan Khan — portfolio interactions
    Smooth scroll · section title reveals · current section ·
-   phone menu · accordions · form
+   phone menu · accordions
    ============================================================ */
 (() => {
   "use strict";
@@ -204,34 +204,6 @@
   document.querySelectorAll('a[href="#legal"]').forEach((link) => {
     link.addEventListener("click", () => { if (legal) legal.open = true; });
   });
-
-  /* ---------- Contact form (Formspree, AJAX) ---------- */
-  const form = document.getElementById("contact-form");
-  const status = document.getElementById("form-status");
-  if (form && status) {
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      status.textContent = "Sending…";
-      status.className = "contact__status";
-      try {
-        const res = await fetch(form.action, {
-          method: "POST",
-          body: new FormData(form),
-          headers: { Accept: "application/json" },
-        });
-        if (res.ok) {
-          form.reset();
-          status.textContent = "Merci! Your message is on its way. 🚀";
-          status.classList.add("is-success");
-        } else {
-          throw new Error("Formspree rejected the request");
-        }
-      } catch {
-        status.textContent = "Hmm, that didn't work. Email me directly instead.";
-        status.classList.add("is-error");
-      }
-    });
-  }
 
   /* ---------- Feedback mode: ayaankhan.dev/?feedback ---------- */
   if (new URLSearchParams(location.search).has("feedback")) {

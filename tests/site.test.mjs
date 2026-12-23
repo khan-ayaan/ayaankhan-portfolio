@@ -161,7 +161,7 @@ test('decoding images sit in a .frame, and effect scripts load', () => {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
   }
-  for (const f of ['ascii-bg', 'hero-text', 'decode', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'contact', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
 });
 
 test('every ASCII pose belongs to an element on the page', () => {

@@ -100,6 +100,7 @@ HTML5 · CSS3 · JavaScript · Python · Git · GitHub · Claude · Claude Code
 Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.
 
 - **Email:** [ayaan.zurich@gmail.com](mailto:ayaan.zurich@gmail.com)
+- **Business (Avtoris):** [ayaan.khan@avtoris.studio](mailto:ayaan.khan@avtoris.studio)
 - **GitHub:** [github.com/khan-ayaan](https://github.com/khan-ayaan)
 - **Avtoris:** [avtoris.studio](https://avtoris.studio)
 - **Contact form:** <https://ayaankhan.dev/#contact> (sent via Formspree; requires the sender's explicit consent)
