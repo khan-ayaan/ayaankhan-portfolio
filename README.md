@@ -1,6 +1,6 @@
 # ayaankhan.dev
 
-Personal portfolio — static site, no build step. HTML/CSS/JS with Three.js and GSAP via CDN.
+Personal portfolio — static site, no build step. HTML/CSS/JS with GSAP and Lenis via CDN.
 
 ## Local preview
 
@@ -39,11 +39,11 @@ python -m http.server 8000
 
 ```
 index.html        one-page site (hero, about, timeline, projects, skills, contact)
-css/style.css     dark theme, custom cursor, tooltips, reveal styles
-js/main.js        cursor + magnetic hover, GSAP scroll reveals, accordions, form
-js/hero-text.js   particle text effect on the hero name (desktop only)
-js/hero3d.js      Three.js wireframe hero (desktop only; gradient fallback elsewhere)
-js/ascii-bg.js    WebGL ASCII field behind the page (desktop only)
+css/style.css     dark theme, large type, custom cursor, tooltips, reveal styles
+js/main.js        smooth scroll, cursor, GSAP reveals, phone menu, accordions, form
+js/ascii-bg.js    ASCII engine: the sphere and contour lines (live on desktop, one still frame elsewhere)
+js/hero-text.js   hero name built from tiles (desktop only)
+js/decode.js      pictures that resolve from ASCII into the photo
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
 img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
 fonts/            Press Start 2P for the game, with its OFL licence

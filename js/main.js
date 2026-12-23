@@ -1,6 +1,7 @@
 /* ============================================================
    Ayaan Khan — portfolio interactions
-   Custom cursor · magnetic hover · GSAP reveals · accordions
+   Smooth scroll · custom cursor · magnetic hover · GSAP reveals ·
+   accordions · phone menu · form
    ============================================================ */
 (() => {
   "use strict";
@@ -10,6 +11,25 @@
   const desktopClass = window.matchMedia("(pointer: fine)").matches ||
     (navigator.userAgentData && navigator.userAgentData.mobile === false);
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const hasGSAP = !!(window.gsap && window.ScrollTrigger);
+  if (hasGSAP) gsap.registerPlugin(ScrollTrigger);
+
+  /* ---------- Smooth scrolling (desktop-class only) ----------
+     Lenis eases the wheel and still scrolls the real page, so keyboard,
+     find-in-page and ScrollTrigger all keep working. Touch stays native. */
+  let lenis = null;
+  if (desktopClass && !reducedMotion && window.Lenis && hasGSAP) {
+    lenis = new Lenis({
+      lerp: 0.11,
+      anchors: { offset: 0 },
+      // The game dialog and its backdrop never scroll the page behind them
+      prevent: (node) => !!(node.closest && node.closest("dialog")),
+    });
+    lenis.on("scroll", ScrollTrigger.update);
+    gsap.ticker.add((t) => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
 
   /* ---------- Custom cursor (pointer devices only) ---------- */
   if (desktopClass && !reducedMotion) {
@@ -101,15 +121,54 @@
       });
     };
 
-    document.querySelectorAll(".magnetic").forEach((el) => attachMagnet(el, 0.35));
-    document.querySelectorAll(".magnetic-card").forEach((el) => attachMagnet(el, 0.06));
+    if (hasGSAP) {
+      document.querySelectorAll(".magnetic").forEach((el) => attachMagnet(el, 0.3));
+      // Barely there on cards, which line up on a grid. Skill cells share
+      // hairlines with their neighbours, so they only get the cursor frame.
+      document.querySelectorAll(".magnetic-card:not(.skill)").forEach((el) => attachMagnet(el, 0.015));
+    }
   }
 
   /* ---------- Scroll-triggered reveals ---------- */
-  if (window.gsap && window.ScrollTrigger && !reducedMotion) {
-    gsap.registerPlugin(ScrollTrigger);
-
+  if (hasGSAP && !reducedMotion) {
     const pendingReveals = new Map();
+
+    // Section titles rise letter by letter out of a clip instead of fading.
+    // Screen readers and find-in-page get the whole word.
+    const letters = new Map();
+    document.querySelectorAll(".section__title.reveal").forEach((title) => {
+      const word = title.lastChild;
+      const text = word.textContent.trim();
+      const spoken = document.createElement("span");
+      spoken.className = "sr-only";
+      spoken.textContent = text;
+      const clip = document.createElement("span");
+      clip.className = "rise";
+      clip.setAttribute("aria-hidden", "true");
+      clip.append(...[...text].map((c) => {
+        const s = document.createElement("span");
+        s.textContent = c;
+        return s;
+      }));
+      word.replaceWith(spoken, clip);
+      letters.set(title, [...clip.children]);
+    });
+
+    const hide = (el) => {
+      if (letters.has(el)) gsap.set(letters.get(el), { yPercent: 115 });
+      else gsap.set(el, { opacity: 0, y: 32 });
+    };
+    const settle = (el) => {
+      if (letters.has(el)) gsap.set(letters.get(el), { yPercent: 0, overwrite: true });
+      else gsap.set(el, { opacity: 1, y: 0, overwrite: "auto" });
+    };
+    const reveal = (el) => {
+      if (letters.has(el)) {
+        gsap.to(letters.get(el), { yPercent: 0, duration: 1.1, ease: "expo.out", stagger: 0.035, overwrite: true });
+      } else {
+        gsap.to(el, { opacity: 1, y: 0, duration: 0.9, ease: "power3.out", overwrite: "auto" });
+      }
+    };
 
     const showInstantly = (el) => {
       const st = pendingReveals.get(el);
@@ -117,11 +176,11 @@
         st.kill();
         pendingReveals.delete(el);
       }
-      gsap.set(el, { opacity: 1, y: 0, overwrite: "auto" });
+      settle(el);
     };
 
     gsap.utils.toArray(".reveal").forEach((el) => {
-      gsap.set(el, { opacity: 0, y: 28 });
+      hide(el);
       const st = ScrollTrigger.create({
         trigger: el,
         start: "top 92%",
@@ -133,13 +192,7 @@
             showInstantly(el);
           } else {
             pendingReveals.delete(el);
-            gsap.to(el, {
-              opacity: 1,
-              y: 0,
-              duration: 0.6,
-              ease: "power3.out",
-              overwrite: "auto",
-            });
+            reveal(el);
           }
         },
       });
@@ -163,6 +216,72 @@
         });
       });
     });
+  }
+
+  /* ---------- About lead: words light up as it scrolls through ----------
+     Words are wrapped in place, so links and <strong> stay intact. It's
+     fully lit as soon as the last line is properly on screen. */
+  const lead = document.querySelector(".about__lead");
+  if (lead && hasGSAP && !reducedMotion) {
+    const words = [];
+    const walker = document.createTreeWalker(lead, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((node) => {
+      const parts = document.createDocumentFragment();
+      node.data.split(/(\s+)/).forEach((part) => {
+        if (!part.trim()) { parts.append(part); return; }
+        const w = document.createElement("span");
+        w.textContent = part;
+        words.push(w);
+        parts.append(w);
+      });
+      node.replaceWith(parts);
+    });
+    gsap.fromTo(words, { opacity: 0.16 }, {
+      opacity: 1,
+      ease: "none",
+      stagger: 0.1,
+      duration: 0.3,
+      scrollTrigger: { trigger: lead, start: "top 90%", end: "bottom 85%", scrub: 0.4 },
+    });
+  }
+
+  /* ---------- Current section in the nav ---------- */
+  const navLinks = new Map([...document.querySelectorAll(".nav__links a")]
+    .map((a) => [document.querySelector(a.getAttribute("href")), a]));
+  if ("IntersectionObserver" in window) {
+    const here = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        const link = navLinks.get(e.target);
+        if (e.isIntersecting) link.setAttribute("aria-current", "true");
+        else link.removeAttribute("aria-current");
+      });
+    }, { rootMargin: "-50% 0px -50% 0px" });
+    navLinks.forEach((_, section) => { if (section) here.observe(section); });
+  }
+
+  /* ---------- Phone menu ---------- */
+  const nav = document.querySelector(".nav");
+  const menu = document.querySelector(".nav__menu");
+  if (nav && menu) {
+    const behind = [document.querySelector("main"), document.querySelector(".footer")];
+    const setMenu = (open) => {
+      nav.classList.toggle("is-open", open);
+      menu.setAttribute("aria-expanded", String(open));
+      menu.textContent = open ? "Close" : "Menu";
+      document.documentElement.style.overflow = open ? "hidden" : "";
+      behind.forEach((el) => { el.inert = open; });
+    };
+    menu.addEventListener("click", () => setMenu(!nav.classList.contains("is-open")));
+    nav.addEventListener("click", (e) => { if (e.target.closest("a")) setMenu(false); });
+    window.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !nav.classList.contains("is-open")) return;
+      setMenu(false);
+      menu.focus();
+    });
+    // Turned to landscape or resized to desktop: the menu no longer exists
+    window.matchMedia("(min-width: 761px)").addEventListener("change", (e) => { if (e.matches) setMenu(false); });
   }
 
   /* ---------- Project accordions ----------

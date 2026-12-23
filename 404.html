@@ -19,6 +19,8 @@
   <link rel="stylesheet" href="/css/style.css">
   <style>
     .notfound { min-height: 100svh; display: grid; place-items: center; }
+    /* three words, so it can't use the size the one-word section titles have */
+    .notfound .section__title { font-size: clamp(2.6rem, 8vw, 6.5rem); }
     .notfound p { color: var(--muted); max-width: 36rem; margin-bottom: 1rem; }
     .notfound a:not(.btn) { color: var(--text); text-decoration: underline; text-underline-offset: 0.2em; }
     .notfound .hero__cta { margin-top: 2rem; display: flex; flex-wrap: wrap; gap: 0.8rem; }

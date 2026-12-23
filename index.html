@@ -88,6 +88,12 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <!-- Same gate as the scripts. Set before first paint, so the plain hero name
+       doesn't flash before its tiles fly in; CSS shows it after 3 s regardless. -->
+  <script>
+    if ((matchMedia("(pointer: fine)").matches || (navigator.userAgentData && navigator.userAgentData.mobile === false)) &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("fx");
+  </script>
 </head>
 <body>
 
@@ -104,7 +110,8 @@
       </svg>
       <span class="nav__name">Ayaan Khan</span>
     </a>
-    <nav class="nav__links" aria-label="Main navigation">
+    <button type="button" class="nav__menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
+    <nav class="nav__links" id="nav-links" aria-label="Main navigation">
       <a href="#about" class="magnetic">About</a>
       <a href="#timeline" class="magnetic">Timeline</a>
       <a href="#projects" class="magnetic">Projects</a>
@@ -117,11 +124,11 @@
 
     <!-- ============ HERO ============ -->
     <section class="hero">
-      <canvas id="hero-canvas" aria-hidden="true"></canvas>
       <div class="hero__glow" aria-hidden="true"></div>
       <div class="hero__inner">
         <p class="hero__kicker">Zurich, Switzerland</p>
-        <h1 class="hero__name">Ayaan<br>Khan</h1>
+        <h1 class="hero__name">Ayaan <br>Khan</h1>
+        <div class="hero__foot" data-quiet>
         <p class="hero__line">
           Building things at Google. <span lang="de">Applikationsentwickler</span> in the making.
           <span class="tooltip" data-tip="Grüezi mitenand! 🫡"><svg class="flag-ch" viewBox="0 0 32 32" aria-label="Switzerland" role="img"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></span>
@@ -130,23 +137,24 @@
           <a href="#projects" class="btn btn--primary magnetic">See my work</a>
           <a href="#contact" class="btn btn--ghost magnetic">Get in touch</a>
         </div>
+        </div>
       </div>
-      <a href="#about" class="hero__scroll magnetic" aria-label="Scroll to about section">
-        <span class="hero__scroll-line"></span>
-      </a>
     </section>
 
     <!-- ============ ABOUT ============ -->
     <section class="section" id="about">
       <div class="section__inner">
         <h2 class="section__title reveal"><span class="section__num">01</span>About</h2>
+        <p class="about__lead" data-quiet>
+          Born in India, raised in Zurich since I was 9. I switch between
+          <strong>German, Swiss German, English, and Hindi/Urdu</strong>
+          without thinking about it. Code's just the fifth language.
+        </p>
         <div class="about__grid">
-          <div class="about__text">
-            <p class="reveal">
-              Born in India, raised in Zurich since I was 9. I switch between
-              <strong>German, Swiss German, English, and Hindi/Urdu</strong>
-              without thinking about it. Code's just the fifth language.
-            </p>
+          <div class="about__portrait frame reveal">
+            <img src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy" data-decode>
+          </div>
+          <div class="about__text" data-quiet>
             <p class="reveal">
               Currently finishing my Basisjahr at BBC, learning how to build
               great things before the real one starts. Next up is a Software
@@ -169,9 +177,6 @@
               Off the keyboard, you'll find me at John&nbsp;Reed lifting, or
               training toward an Ironman.
             </p>
-          </div>
-          <div class="about__side">
-            <img class="about__portrait reveal" src="Ayaan_Portrait.webp" alt="Portrait of Ayaan Khan" width="960" height="1319" loading="lazy">
             <ul class="about__facts reveal">
             <li><span>Base</span><div>Zurich <svg class="flag-ch" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6" fill="#da291c"/><rect x="13" y="6.5" width="6" height="19" fill="#fff"/><rect x="6.5" y="13" width="19" height="6" fill="#fff"/></svg></div></li>
             <li><span>Languages</span>German, Swiss German, English, Hindi/Urdu</li>
@@ -189,7 +194,7 @@
     <section class="section" id="timeline">
       <div class="section__inner">
         <h2 class="section__title reveal"><span class="section__num">02</span>Timeline</h2>
-        <ol class="timeline">
+        <ol class="timeline" data-quiet>
           <li class="timeline__item reveal">
             <div class="timeline__dot timeline__dot--done"></div>
             <p class="timeline__date">10.07.2026</p>
@@ -230,7 +235,7 @@
         <div class="projects">
 
           <article class="project reveal magnetic-card">
-            <div class="project__thumb project__thumb--light" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-oratis.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Oratis</button></h3>
@@ -251,7 +256,7 @@
           </article>
 
           <article class="project reveal magnetic-card">
-            <div class="project__thumb project__thumb--light" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-trio.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Trio</button></h3>
@@ -271,7 +276,7 @@
           </article>
 
           <article class="project reveal magnetic-card">
-            <div class="project__thumb" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-holm.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Holm</button></h3>
@@ -294,7 +299,7 @@
           <article class="project reveal magnetic-card">
             <!-- Animated gameplay; reduced-motion visitors get a still frame instead.
                  No aria-hidden here: the Play button inside has to stay reachable. -->
-            <div class="project__thumb"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy"></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
+            <div class="project__thumb frame"><picture><source srcset="img/project-escape-the-gym.webp" media="(prefers-reduced-motion: reduce)"><img src="img/project-escape-the-gym-play.webp" alt="" width="768" height="432" loading="lazy" data-decode></picture><button type="button" class="project__play" data-play-gym aria-label="Play Escape the Gym"><span aria-hidden="true">▶</span> Play</button></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Escape the Gym</button></h3>
@@ -316,7 +321,7 @@
           </article>
 
           <article class="project reveal magnetic-card">
-            <div class="project__thumb" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy"></div>
+            <div class="project__thumb frame" aria-hidden="true"><img src="img/project-inside-glattbrugg.webp" alt="" width="1280" height="720" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Inside Glattbrugg</button></h3>
@@ -333,7 +338,7 @@
           </article>
 
           <article class="project reveal magnetic-card">
-            <div class="project__thumb project__thumb--light" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy"></div>
+            <div class="project__thumb project__thumb--light frame" aria-hidden="true"><img src="img/project-gmail-digest.webp" alt="" width="727" height="409" loading="lazy" data-decode></div>
             <div class="project__head">
               <div>
                 <h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">Gmail Digest Bot</button></h3>
@@ -400,7 +405,7 @@
       <div class="section__inner">
         <h2 class="section__title reveal"><span class="section__num">05</span>Contact</h2>
         <div class="contact__grid">
-          <div class="contact__info">
+          <div class="contact__info" data-quiet>
             <p class="reveal contact__lead">Got a project or a question? My inbox is open. Or hit me up if you want to go for a run some weekend.</p>
             <a class="contact__link reveal magnetic" href="mailto:ayaan.zurich@gmail.com">
               <span class="contact__link-label">Email</span>
@@ -415,7 +420,7 @@
               avtoris.studio
             </a>
           </div>
-          <form class="contact__form reveal" id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
+          <form class="contact__form reveal" data-quiet id="contact-form" action="https://formspree.io/f/xdaqnegw" method="POST">
             <label>
               <span>Name</span>
               <input type="text" name="name" required autocomplete="name" placeholder="Your name">
@@ -444,9 +449,9 @@
 
   </main>
 
-  <footer class="footer">
+  <footer class="footer" id="finale">
     <p>Made with <span class="tooltip" data-tip="…and a lot of coffee ☕">♥</span> in Zürich · © 2026 Ayaan Khan</p>
-    <details class="legal" id="legal">
+    <details class="legal" id="legal" data-quiet>
       <summary>Legal &amp; Privacy</summary>
       <div class="legal__body">
         <p><strong>Responsible for this site</strong><br>
@@ -475,15 +480,15 @@
     </details>
   </footer>
 
-  <!-- GSAP + ScrollTrigger, pinned and integrity-checked (SRI). Bumping the
-       version means recomputing both hashes from the new files:
+  <!-- GSAP + ScrollTrigger and Lenis (smooth scrolling), pinned and integrity-checked (SRI). Bumping a
+       version means recomputing its hash from the new file:
        openssl dgst -sha384 -binary gsap.min.js | openssl base64 -A -->
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script src="js/main.js"></script>
-  <script src="js/hero-text.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="js/ascii-bg.js"></script>
-  <!-- Three.js is dynamically imported inside hero3d.js on capable devices only -->
-  <script src="js/hero3d.js"></script>
+  <script src="js/hero-text.js"></script>
+  <script src="js/decode.js"></script>
+  <script src="js/main.js"></script>
 </body>
 </html>

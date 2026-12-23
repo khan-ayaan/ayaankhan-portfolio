@@ -154,6 +154,23 @@ test('versioned CDN scripts carry Subresource Integrity', () => {
   }
 });
 
+test('decoding images sit in a .frame, and effect scripts load', () => {
+  const imgs = [...html.matchAll(/<img [^>]*data-decode[^>]*>/g)];
+  assert.equal(imgs.length, 7, 'portrait + 6 projects');
+  for (const m of imgs) {
+    const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
+    assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
+  }
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'main']) assert.ok(html.includes(`<script src="js/${f}.js"></script>`));
+});
+
+test('every ASCII pose belongs to an element on the page', () => {
+  const poses = read('js/ascii-bg.js').match(/const POSES = \{([\s\S]*?)\n  \};/)[1];
+  const ids = [...poses.matchAll(/^    (\w+):/gm)].map((m) => m[1]);
+  assert.ok(ids.length >= 6);
+  for (const id of ids) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
+});
+
 test('404.html is noindex, root-absolute, and points agents to the docs', () => {
   const page = read('404.html');
   assert.match(page, /<meta name="robots" content="noindex">/);
