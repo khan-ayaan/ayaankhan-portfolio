@@ -32,7 +32,7 @@
   const STIFF = 95;       // spring back home
   const DAMP = 13;        // just under critical, so tiles settle with a hint of life
   const PAD = 140;        // canvas bleed, so scattered tiles don't clip
-  const INTRO = 1.9;      // seconds until the last tile lands
+  const INTRO = 1.1;      // seconds until the last tile lands
 
   const canvas = document.createElement("canvas");
   canvas.className = "hero__name-canvas";
@@ -213,7 +213,7 @@
       const r = Math.random();
       intro[i * 3] = (Math.random() - 0.35) * 150 * dpr;
       intro[i * 3 + 1] = -(40 + 110 * r * r) * dpr;
-      intro[i * 3 + 2] = across * 0.55 + Math.random() * 0.35;
+      intro[i * 3 + 2] = across * 0.28 + Math.random() * 0.17;
       state[i * 4 + 2] = 0;
     }
     wake();
@@ -224,7 +224,7 @@
   function stepIntro(dt) {
     introAt += dt;
     for (let i = 0; i < count; i++) {
-      const t = Math.min(Math.max((introAt - intro[i * 3 + 2]) / 1.0, 0), 1);
+      const t = Math.min(Math.max((introAt - intro[i * 3 + 2]) / 0.65, 0), 1);
       const left = Math.pow(1 - t, 4);
       state[i * 4] = intro[i * 3] * left;
       state[i * 4 + 1] = intro[i * 3 + 1] * left;

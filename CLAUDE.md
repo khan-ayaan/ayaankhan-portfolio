@@ -24,7 +24,8 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 - `js/ascii-bg.js` — the ASCII engine: the great ring (an armillary sphere), dunes and contour lines (see below). Raw WebGL2, self-contained.
 - `js/hero-text.js` — the hero name, cut into tiles that fly in and scatter near the cursor, desktop only (see below).
 - `js/decode.js` — `img[data-decode]` inside a `.frame` starts as ASCII and resolves into the photo once, on first view.
-- `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions, AJAX Formspree submission.
+- `js/main.js` — one IIFE: Lenis, section title reveals (see below), current section in the nav, phone menu, project accordions.
+- `js/postcard.js` — the contact form (see below).
 - `js/gym.js` — Escape the Gym, playable in a `<dialog>` (see below). Loaded on demand.
 - `css/style.css` — dark monochrome theme: large type, hairlines instead of boxed cards, one full-width row per project, tooltips, accordion styles. The timeline line uses a CSS scroll-driven animation inside `@supports`, so it costs no JS and is simply static elsewhere.
 - `img/` — 16:9 project thumbnails (real screenshots of each project), shown in 16:9 frames so nothing is cropped. Escape the Gym's is a lossless animated WebP of gameplay (`project-escape-the-gym-play.webp`, 768×432, recorded headless from the real game by a scripted bot, pillarboxed onto `--bg-soft`) inside a `<picture>` whose `prefers-reduced-motion: reduce` source swaps in a still `.webp` frame.
@@ -33,7 +34,7 @@ Deployed via GitHub Pages from `main` / root, with the custom domain in `CNAME`.
 
 Conventions that span files:
 
-- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), and the project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover, on keyboard focus and while their card is open (phones have no hover). Don't introduce color accents.
+- **Monochrome palette**: strictly black/white/grey — `--accent` is light grey, not a color. Deliberate exceptions: the red Swiss-flag SVGs (national flag, content not accent), the Devicon skill logos in `img/skills/` (brand colors, self-hosted so no icon CDN has to be named in the privacy text), and the project thumbnails, which are held to the palette by a `grayscale(1)` filter at rest and release to full color on hover, on keyboard focus and while their card is open (phones have no hover). Don't introduce color accents.
 - **Motion gates**: an inline script in the `index.html` head sorts visitors into three groups before first paint, and the scripts repeat the same test:
   - `html.fx` — desktop-class: `(pointer: fine)` **or** `navigator.userAgentData.mobile === false`. Gets everything: Lenis, tile text, the ASCII engine behind the whole page.
   - `html.fx-lite` — phones and tablets. The ASCII engine runs only in the hero and the footer; native scrolling, plain hero name.
@@ -78,13 +79,21 @@ One WebGL2 canvas (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, n
 - **Cell size** comes from `cellFor(width)`: 4×7 CSS px below 600 px, 6×11 up to 2200, 8×14 above, so the ring always has enough characters to read as a ring.
 - **Glyphs** are the letters of "Ayaan Khan, Zürich" plus punctuation. The atlas is drawn at the cell's exact device-pixel size (sharp, no filtering), and each glyph's real ink is measured to build an even brightness ramp in whatever monospace font the visitor has.
 - **Pass 1 is a ping-pong buffer**: it reads its own last frame for the afterglow and the cursor's wake. Clicks add ripples.
-- **Construction**: on load the rings are built one by one, inner first, while characters stream in (`CONSTRUCTION`, 4.2 s). A pose's `build` (0–1) caps how much stands, which is how the footer rebuilds it with the scroll.
+- **Construction**: on load the rings are built one by one, inner first, while characters stream in (`CONSTRUCTION`, 1.9 s; the owner found 4.2 s too slow). A pose's `build` (0–1) caps how much stands, which is how the footer rebuilds it with the scroll.
 - **Scroll journey** (desktop-class): `POSES` holds one pose per section id: position, size, glow, `align` (0 = sphere, 1 = flat orrery), `pitch`, `terrain`, camera (`cam` below 1 = inside the rings, `lens`, `rise`), `build`, `dune`. It holds within a section and moves between them: built in the hero, flown into for About, flat for the Timeline, gone behind Projects, rebuilt in the footer (`finale`, via the extra waypoint `gather`). A test checks that every pose has its element.
 - **Hero and footer sizes are fitted, not fixed**: `colossal()` works out `y`, `r` and `dune` from where the text sits, so the horizon is always just above it. It reads `.hero__kicker` and the footer's first `<p>`; keep both.
 - Section positions are cached and re-measured by a `ResizeObserver`, so opening a card doesn't break them. The footer's tall empty area for the closing scene is CSS padding (`.fx` / `.fx-lite`).
 - **Phones and tablets**: the same single canvas is moved into the hero or the footer (`.is-hosted`), whichever is on screen, builds up again there, and stops in between.
 - **Frame rate**: about 60 fps while a desktop page is used, 30 when idle and on phones, 0 in hidden tabs, off screen and behind the game. If the GPU can't keep up it lowers its own resolution.
 - **Reduced motion** gets one still frame inside the hero, no loop. Without WebGL2, `body.no-field` shows a CSS gradient.
+
+## Contact postcard (`js/postcard.js`)
+
+The form is a light postcard, the one light surface on the page. It's an ordinary form that also works without JS.
+
+- Picking a topic writes its `data-opener` into the message, but only while the field is empty or still holds another opener. Never overwrite what someone typed. An opener without `data-complete` can't be sent unfinished.
+- The send animation runs only after Formspree has accepted the message. On an error the text stays and the status offers a prefilled email. Reduced motion skips straight to the thank you.
+- Every field sent must be named in the Legal & Privacy text, and the consent checkbox must stay (see the comment in `index.html`).
 
 ## Hero name (`js/hero-text.js`)
 
