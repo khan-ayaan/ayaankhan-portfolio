@@ -176,7 +176,16 @@ a { color: inherit; text-decoration: none; }
 }
 body.no-field .hero__glow { display: block; }
 
-.hero__inner { position: relative; width: 100%; }
+/* One row at the bottom: everything above it belongs to the ring */
+.hero__inner {
+  position: relative;
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 3rem;
+  align-items: end;
+}
+.hero__kicker { grid-column: 1 / -1; }
 
 .hero__kicker {
   width: fit-content;
@@ -190,15 +199,14 @@ body.no-field .hero__glow { display: block; }
   position: relative;
   font-family: var(--font-head);
   font-weight: 500;
-  /* Fills the row: "Ayaan Khan" is about 5.2em wide at this tracking */
-  font-size: min(17.4vw, 22rem);
+  /* Small on purpose: it stands in front of something enormous */
+  font-size: clamp(3rem, 8.4vw, 11rem);
   line-height: 0.92;
   letter-spacing: -0.055em;
   margin-left: -0.045em;
   color: #fff;
   white-space: nowrap;
 }
-.hero__name br { display: none; }
 
 /* Tile heading (hero-text.js): the canvas overlays the h1 with bleed for
    scattered tiles; the real text stays in the DOM, painted transparent. */
@@ -216,11 +224,10 @@ body.no-field .hero__glow { display: block; }
 [lang="de"] { hyphens: auto; -webkit-hyphens: auto; }
 
 .hero__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem 3rem;
-  margin-top: max(clamp(1rem, 3vh, 2rem), 2.8vw); /* clears the tail of the "y" on wide screens */
+  justify-self: end;
+  display: grid;
+  gap: 1.25rem;
+  padding-bottom: 0.9rem;
 }
 .hero__line {
   font-size: clamp(1.1rem, 1.5vw, 1.4rem);
@@ -238,10 +245,10 @@ body.no-field .hero__glow { display: block; }
 }
 @keyframes heroIn { from { opacity: 0; transform: translateY(1rem); } }
 
-@media (max-width: 760px) {
-  .hero__name { font-size: 32.5vw; line-height: 0.95; margin-bottom: 1.25rem; }
-  .hero__name br { display: inline; }
-  .hero__foot { flex-direction: column; align-items: flex-start; }
+@media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
+  .hero__name { font-size: min(17vw, 7.5rem); margin-bottom: 1.25rem; }
+  .hero__inner { display: block; }
+  .hero__foot { justify-self: start; }
 }
 
 /* ============ Buttons ============ */
@@ -800,8 +807,8 @@ button.btn { cursor: pointer; }
 /* Closing scene: the sphere rises behind Contact and re-forms here, with
    nothing in front of it. Only where the backdrop moves. */
 .footer { position: relative; }
-.fx body:not(.no-field) .footer { padding-top: 92svh; }
-.fx-lite body:not(.no-field) .footer { padding-top: 70svh; }
+.fx body:not(.no-field) .footer { padding-top: 240svh; }
+.fx-lite body:not(.no-field) .footer { padding-top: 84svh; }
 .footer .tooltip { color: var(--accent); }
 
 .legal summary {

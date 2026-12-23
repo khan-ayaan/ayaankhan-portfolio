@@ -1,6 +1,6 @@
 # Ayaan Khan
 
-> Software developer from Zurich, Switzerland. Applikationsentwickler EFZ in the making, cofounder of Avtoris, next stop Google.
+> Software developer from Zurich, Switzerland. Cofounder of Avtoris and software engineering apprentice at Google.
 
 This is the Markdown version of <https://ayaankhan.dev/>. Guidance for AI agents: <https://ayaankhan.dev/llms.txt>.
 

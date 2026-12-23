@@ -1,8 +1,10 @@
 /* ============================================================
    ASCII engine
    One WebGL2 canvas draws the whole backdrop out of characters:
-   an armillary sphere (nested astronomical rings around a lit core)
-   standing over slow contour lines, like a topographic map.
+   an armillary sphere (nested astronomical rings around a lit core) as
+   big as a building. On load, characters stream in and build it ring by
+   ring behind a line of dunes; scrolling flies through it, over contour
+   lines like a topographic map; in the footer it is built once more.
 
    Two passes. Everything expensive happens in pass 1, which runs
    once per CHARACTER, not per pixel (about 20,000 fragments on a
@@ -16,8 +18,8 @@
    punctuation, sorted by how much ink each really puts down in the
    visitor's own monospace font, so the shading steps are even.
 
-   Text always wins. The ring is placed from the real boxes of the hero
-   text, and everything fades out behind [data-quiet] elements.
+   Text always wins. The dunes' horizon is placed from the real boxes of
+   the hero text, and everything fades out behind [data-quiet] elements.
 
    Desktop-class: behind the whole page, changing with every section.
    Phones and tablets: a lighter version (30 fps, fewer cells) that lives
@@ -42,7 +44,8 @@
   const RINGS = 4;
   const QUIET = 10;               // max text areas the field steps back from
   const RIPPLES = 3;
-  const INTRO = 2.2;              // seconds for the field to come up
+  const INTRO = 1.2;              // seconds for the field to come up
+  const CONSTRUCTION = 4.2;       // seconds to build the ring on arrival
 
   const canvas = document.createElement("canvas");
   canvas.id = "ascii-bg";
@@ -92,6 +95,10 @@
     uniform float uStir;             // how fast the cursor is moving, 0..1
     uniform vec3  uObject;           // centre xy, radius
     uniform float uGlow;
+    uniform vec3  uCam;              // distance (may be inside), lens, height
+    uniform vec4  uBuild;            // how much of each ring stands, 0..1
+    uniform vec2  uSwarm;            // characters flying in: strength, target
+    uniform float uDune;             // horizon height in px, 0 = no dunes
     uniform vec3  uLight;
     uniform mat3  uRing[RINGS];
     uniform vec4  uQuiet[QUIET];
@@ -120,10 +127,10 @@
 
     /* ---- Armillary sphere ---- */
     const float RADIUS[4] = float[4](1.00, 0.79, 0.585, 0.385);
-    const float WIDTH[4]  = float[4](0.060, 0.050, 0.043, 0.036);
+    const float WIDTH[4]  = float[4](0.105, 0.072, 0.055, 0.042);
 
     float band(vec3 p, float r, float w) {
-      vec2 d = abs(vec2(length(p.xz) - r, p.y)) - vec2(0.012, w);
+      vec2 d = abs(vec2(length(p.xz) - r, p.y)) - vec2(0.018, w);
       return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.006;
     }
     // Distance to the nearest part; id 0..3 = ring, 9 = core
@@ -134,7 +141,13 @@
         vec3 q = uRing[i] * p;
         float b = band(q, RADIUS[i], WIDTH[i]);
         // One bead rides on each ring, so its spin is visible
-        b = min(b, length(q - vec3(RADIUS[i], 0.0, 0.0)) - WIDTH[i] * 1.5);
+        b = min(b, length(q - vec3(RADIUS[i], 0.0, 0.0)) - WIDTH[i] * 1.25);
+        // Under construction: only the arc that already stands, growing both
+        // ways from the bead. Outside it, the distance to the arc's end.
+        if (uBuild[i] < 1.0) {
+          float over = abs(atan(q.z, q.x)) - 3.1416 * uBuild[i];
+          if (over > 0.0) b = max(b, length(q.xz) * sin(min(over, 1.5708)) + 0.004);
+        }
         if (b < d) { d = b; id = float(i); }
       }
       return d;
@@ -148,16 +161,17 @@
 
     // Brightness of the object along this cell's ray, or -1 for a miss
     float sphere(vec2 uv) {
-      vec3 ro = vec3(0.0, 0.0, 4.2);
-      vec3 rd = normalize(vec3(uv, 0.0) - ro);
+      vec3 ro = vec3(0.0, uCam.z, uCam.x);
+      vec3 rd = normalize(vec3(uv / uCam.y, -1.0));
       float b = dot(ro, rd);
-      float disc = b * b - dot(ro, ro) + 1.21;    // bounding sphere, r = 1.1
+      float disc = b * b - dot(ro, ro) + 1.3225;  // bounding sphere, r = 1.15
       if (disc < 0.0) return -1.0;
       disc = sqrt(disc);
-      float t = -b - disc, far = -b + disc, id = 0.0;
+      float t = max(-b - disc, 0.10), far = -b + disc, id = 0.0;
+      if (far < t) return -1.0;                   // all of it is behind us
       // graze: how closely the ray slipped past something in front
       float graze = 1.0, before = 1.0;
-      for (int i = 0; i < 56; i++) {
+      for (int i = 0; i < 64; i++) {
         float d = scene(ro + rd * t, id);
         if (d < 0.003) break;
         if (d > before) graze = min(graze, before);
@@ -178,12 +192,65 @@
       // Graduation marks, like the degree scale on the real instrument
       int k = int(id + 0.5);
       vec3 q = uRing[k] * p;
-      float mark = fract(atan(q.z, q.x) * 5.7296);
-      lum *= mix(1.0, 0.45, step(0.72, mark) * step(q.y, 0.0));
+      float arc = atan(q.z, q.x);
+      if (uObject.z * uCam.y / uCam.x < 330.0 && uCam.x > 1.5) {
+        float mark = fract(arc * 5.7296);
+        lum *= mix(1.0, 0.45, step(0.72, mark) * step(q.y, 0.0));
+      } else {
+        // Up close it is a building: courses of plates with joints between
+        // them, no two equally bright, and a few lit windows
+        float plates = floor(RADIUS[k] * 44.0);
+        vec2 plate = vec2(arc * plates / 6.28318, (q.y / WIDTH[k] * 0.5 + 0.5) * 3.0);
+        vec2 joint = fract(plate);
+        float tone = hash(floor(plate) + float(k) * 17.0);
+        lum *= 0.62 + 0.55 * tone;
+        lum *= mix(0.35, 1.0, step(0.13, joint.x) * step(0.10, joint.y));
+        if (tone > 0.93) lum = max(lum, 0.85 * step(0.35, joint.x) * step(joint.x, 0.75));
+      }
+      // The end that is being built right now glows white
+      if (uBuild[k] < 1.0) {
+        float gap = 3.1416 * uBuild[k] - abs(arc);
+        lum += 1.1 * exp(-gap * 9.0) + 0.35 * exp(-gap * 2.5) * hash(uv * 91.0 + floor(uTime * 18.0));
+      }
+      lum *= smoothstep(0.08, 0.55, t);           // parts sweeping past the lens
 
       // Far side falls into the dark, and whatever passes behind a nearer
       // ring gets a dark edge, so the crossings read clearly
       return lum * mix(0.16, 1.0, smoothstep(-0.9, 0.7, p.z)) * smoothstep(0.004, 0.05, graze);
+    }
+
+    /* ---- Dunes ---- */
+    float ridge(float x, float j) {
+      float s = uView.x > 900.0 ? 1.0 : 0.6;
+      float n = noise(vec2(x / (410.0 * s) + j * 5.7 + 1.3, j * 3.1));
+      float m = noise(vec2(x / (120.0 * s) + j * 2.9, j * 7.7 + 4.0));
+      return uDune * (1.0 - 0.21 * j) + (n - 0.5) * uDune * 0.42 + (m - 0.5) * uDune * 0.06;
+    }
+    // Light on the sand at P (0 = dark sand), or -1 for sky. The sun stands
+    // behind the crests, so only their edges catch it.
+    float dunes(vec2 P, out float dir) {
+      dir = 0.0;
+      // Someone stands on the crest, two and a half characters tall
+      float fx = (floor((uObject.x - uObject.z * 0.42) / uCell.x) + 0.5) * uCell.x;
+      float up = (P.y - max(max(ridge(fx, 0.0), ridge(fx, 1.0)), ridge(fx, 2.0))) / uCell.y;
+      float beside = abs(P.x - fx) / uCell.x;
+      if (up > 0.0 && up < 3.0 && beside < 1.6) return beside < 0.5 ? (up > 2.0 ? 0.55 : 1.0) : 0.0;
+      for (float j = 2.0; j >= 0.0; j -= 1.0) {
+        float y = ridge(P.x, j);
+        float deep = y - P.y;
+        if (deep < 0.0) continue;
+        float slope = (ridge(P.x + 8.0, j) - y) / 8.0;
+        float side = (P.x - uObject.x) / uView.x;
+        float sun = exp(-side * side * 7.0) * (1.0 - 0.24 * j);
+        float toward = clamp(0.5 - slope * sign(side) * 1.6, 0.0, 1.0);
+        float crest = exp(-deep / (uCell.y * 0.8));
+        float face = exp(-deep / (uDune * 0.16)) * toward;
+        // Wind ripples run along the slope
+        float ripple = step(0.62, fract((deep + 5.0 * noise(P / 60.0)) / (uCell.y * 3.0)));
+        if (crest > 0.3 || ripple > 0.5) dir = mod(floor(atan(slope) / 0.7853982 + 0.5), 4.0) + 1.0;
+        return sun * (1.05 * crest + 0.62 * face * (0.30 + ripple)) + 0.07 * ripple * exp(-deep / (uDune * 0.35));
+      }
+      return -1.0;
     }
 
     void main() {
@@ -245,8 +312,12 @@
       vec2 uv = (P - uObject.xy) / uObject.z;
       float r = length(uv);
       float body = -1.0;
-      if (uGlow > 0.01 && r < 1.2) {
+      float sandDir = 0.0;
+      float sand = uDune > 1.0 ? dunes(P, sandDir) : -1.0;
+      if (uGlow > 0.01 && sand < 0.0) {
         body = sphere(uv + (heat * 0.05) * normalize(uv + 1e-4));
+        // Haze over the sand: the lower the paler, which is what makes it far
+        if (uDune > 1.0) body *= mix(0.36, 1.0, max(smoothstep(0.0, uDune * 0.8, P.y - uDune), smoothstep(0.17, 0.10, r)));
       }
       land *= mix(1.0, smoothstep(0.75, 1.5, r), min(uGlow, 1.0));
       float lum = land;
@@ -257,6 +328,25 @@
         float halo = 0.34 * exp(-r * 6.5) * uGlow * hush;
         if (halo > land) { lum = halo; dir = 0.0; }
       }
+      if (sand >= 0.0) { lum = max(sand * hush, land * 0.5); dir = sandDir; }
+
+      /* Construction: loose characters stream in from everywhere and
+         speed up towards the ring that is being built */
+      if (uSwarm.x > 0.01 && sand < 0.0 && body < 0.0) {
+        float turn = atan(uv.y, uv.x) / 6.28318 + 0.5;
+        for (float k = 0.0; k < 3.0; k += 1.0) {
+          float lanes = 90.0 + 47.0 * k;
+          float lane = floor(turn * lanes);
+          float h1 = hash(vec2(lane, k + 3.0)), h2 = hash(vec2(k + 9.0, lane));
+          float go = fract(h1 + uTime * (0.45 + 0.45 * h2));
+          float reachR = mix(3.0, uSwarm.y, go * go);
+          float off = abs(turn - (lane + 0.2 + 0.6 * h2) / lanes) * 6.28318 * r * uObject.z;
+          if (off < uCell.x * 0.7 && abs(r - reachR) * uObject.z < uCell.y * (0.7 + 2.0 * go)) {
+            lum = max(lum, (0.25 + 0.65 * go * hash(vec2(lane, floor(uTime * 12.0)))) * uSwarm.x * hush);
+            dir = 0.0;
+          }
+        }
+      }
 
       /* Where the cursor passed, characters flicker and brighten */
       float spark = max(heat * (0.10 + 0.55 * hash(gl_FragCoord.xy + floor(uTime * 14.0))), wave * 0.5);
@@ -265,7 +355,7 @@
       lum = max(lum, spark) + 0.12 * heat * hush * step(0.0, body);
 
       /* Intro: cells switch on outwards from the object, a few at a time */
-      float due = 0.62 * clamp(r / 3.2, 0.0, 1.0) + 0.30 * seed;
+      float due = 0.62 * clamp(r / 3.2, 0.0, 1.0) * step(uDune, 1.0) + 0.30 * seed;
       float on = smoothstep(due, due + 0.08, uReveal);
       lum *= on;
       lum = max(lum, 0.55 * hush * on * (1.0 - smoothstep(due + 0.08, due + 0.16, uReveal)) * step(0.55, seed));
@@ -274,7 +364,7 @@
       float follow = lum > prev.r ? 1.0 - exp(-uDt * 26.0) : 1.0 - exp(-uDt * 9.0);
       follow = max(follow, 1.0 - hush);       // no afterglow behind text
       lum = mix(prev.r, lum, follow);
-      if (land < 0.02 && body < 0.0) dir = 0.0;
+      if (land < 0.02 && body < 0.0 && sand < 0.0) dir = 0.0;
 
       result = vec4(lum, dir / 8.0, max(heat, 0.0), 1.0);
     }
@@ -329,7 +419,7 @@
   let field, glyphs;
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
+      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple"]);
     glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
@@ -444,46 +534,42 @@
      One pose per section. x and y are fractions of the viewport (y down),
      r is a fraction of its height. align 0 = armillary sphere, 1 = all
      rings in one plane (an orrery); pitch tips that plane to the viewer.
-     top's x, y and r are only a start: heroPose() fits them to the text. */
-  const POSES = {
-    top:      { x: 0.70, y: 0.30, r: 0.28, glow: 1.0,  align: 0,    pitch: 0.42, terrain: 1.0 },
-    about:    { x: 1.02, y: 0.62, r: 0.46, glow: 0.5,  align: 0.15, pitch: 0.30, terrain: 0.8 },
-    timeline: { x: 0.80, y: 0.52, r: 0.56, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55 },
-    projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6 },
-    skills:   { x: 0.96, y: 0.30, r: 0.34, glow: 0.45, align: 0.5,  pitch: 0.60, terrain: 0.8 },
-    contact:  { x: 0.50, y: 1.22, r: 0.60, glow: 0.35, align: 1,    pitch: 1.30, terrain: 0.9 },
-    finale:   { x: 0.50, y: 0.46, r: 0.38, glow: 1.0,  align: 0,    pitch: 0.42, terrain: 1.0 },
-  };
-  const SPREAD = 1.1;             // the ring's outline, in units of its radius
+     cam is the camera's distance from the core in ring radii, below 1 means
+     inside the rings; lens is its focal length. build 0..1 is how much of
+     it stands, dune the height of the sand (share of the viewport).
+     top's and finale's y, r and dune are fitted to the text by colossal().
 
-  // The hero ring gets the space the text leaves: beside the kicker and
-  // above the name if that fits, otherwise between the nav and the kicker.
+     The journey: it is built, you fly into it, read About from inside, it
+     folds flat for the timeline, comes apart, and is rebuilt around you. */
+  const POSES = {
+    top:      { x: 0.56, y: 0.40, r: 0.60, glow: 1.35, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.5,  lens: 2.5, rise: 0,     build: 1, dune: 0.38 },
+    about:    { x: 0.66, y: 0.50, r: 0.60, glow: 0.55, align: 0.1,  pitch: 0.30, terrain: 0.7,  cam: 0.15, lens: 2.0, rise: -0.24, build: 1, dune: 0 },
+    timeline: { x: 0.80, y: 0.52, r: 0.62, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
+    projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
+    skills:   { x: 0.94, y: 0.34, r: 0.46, glow: 0.55, align: 0.4,  pitch: 0.60, terrain: 0.8,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0 },
+    contact:  { x: 0.50, y: 0.50, r: 0.60, glow: 0.0,  align: 0,    pitch: 0.34, terrain: 0.9,  cam: 0.9,  lens: 2.0, rise: -0.24, build: 0, dune: 0 },
+    gather:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.0,  align: 0,    pitch: 0.34, terrain: 0.3,  cam: 1.1,  lens: 2.0, rise: -0.20, build: 0.6, dune: 0 },
+    finale:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.45, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.3,  lens: 2.3, rise: 0,     build: 1, dune: 0.2 },
+  };
+  // The great ring rises out of the dunes like an arch: its top touches the
+  // top of the screen, its lower half is buried. On tall screens the sides
+  // run off the edges. The horizon sits just above the text, so the text
+  // always stands on dark sand, on every screen shape.
+  const colossal = (skyline) => {
+    const r = Math.min(skyline * 0.90, viewW * 0.68);
+    const y = Math.max(skyline * 0.90, skyline - r * 0.55);
+    return { y: Math.min(y, skyline - r * 0.10) / viewH, r: r / viewH, dune: 1 - skyline / viewH };
+  };
   function heroPose() {
     // Layout offsets, not client rects: the text is still sliding in when
     // this first runs, and transforms would throw the numbers off
     const top = (el) => (el ? el.offsetTop + top(el.offsetParent) : 0);
-    const kicker = hero.querySelector(".hero__kicker");
-    const kickerRight = kicker.offsetLeft + kicker.offsetWidth + kicker.offsetParent.offsetLeft;
-    let bottom = top(hero.querySelector(".hero__name")) - 24;
-    let r = (bottom - 40) / 2;                    // its top edge tucks under the nav
-    let cx = Math.min(viewW * 0.71, viewW - r - 24);
-    let cy = bottom - r;
-    if (cx - r < kickerRight + 48) {
-      const nav = 64;
-      bottom = top(kicker) - 24;
-      r = Math.min((bottom - nav) / 2, viewW * 0.46);
-      cx = viewW * 0.5;
-      cy = (nav + bottom) / 2;
-    }
-    // Very short screens (a phone on its side) have no room for it: a scrap of
-    // ring behind the nav looks broken, so it waits above the page instead
-    if (r < 60) { r = 60; cy = -viewH; }
-    return { x: cx / viewW, y: cy / viewH, r: r / SPREAD / viewH };
+    return colossal(top(hero.querySelector(".hero__kicker")) - viewH * 0.05);
   }
-  // Closing scene inside the footer: centred in the space above its text
+  // Closing scene inside the footer: the same, over the footer's text
   function finalePose() {
     const text = finale.querySelector("p").getBoundingClientRect().top - canvas.getBoundingClientRect().top;
-    return { ...POSES.finale, y: text * 0.5 / viewH, r: Math.min(text * 0.40, viewW * 0.44) / SPREAD / viewH };
+    return { ...POSES.finale, ...colossal(text - viewH * 0.10) };
   }
 
   let keys = [];                  // [{ at: scrollY, pose }]
@@ -493,6 +579,11 @@
   function measure() {
     const y = roams ? window.scrollY : -canvas.getBoundingClientRect().top;
     Object.assign(POSES.top, heroPose());
+    if (roams) {
+      // The footer's text ends up at the bottom of the last screen
+      const text = finale.querySelector("p").getBoundingClientRect().top;
+      Object.assign(POSES.finale, colossal(viewH - (finale.getBoundingClientRect().bottom - text) - viewH * 0.10));
+    }
     hosted = host === finale ? finalePose() : POSES.top;
     maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
     keys = [];
@@ -503,6 +594,11 @@
       const r = (id === "top" ? el.firstElementChild : el).getBoundingClientRect();
       const start = r.top + y - viewH * 0.25;
       const end = r.bottom + y - viewH * 0.95;
+      if (id === "finale") {      // no holding: it builds until the last pixel
+        const from = keys[keys.length - 1].at;
+        keys.push({ at: from + (maxScroll - from) * 0.5, pose: POSES.gather }, { at: maxScroll - 40, pose });
+        return;
+      }
       keys.push({ at: start, pose }, { at: Math.max(end, start + 1), pose });
     });
     quiet = [...document.querySelectorAll("[data-quiet]")].map((el) => {
@@ -568,6 +664,8 @@
   /* ---------------- Frame ---------------- */
   let time = 0, reveal = 0, front = 0;
   let current = null;
+  let buildClock = 0;             // 0..1 over CONSTRUCTION seconds after loading
+  const buildData = new Float32Array(RINGS);
   const quietData = new Float32Array(4 * QUIET);
   const rippleData = new Float32Array(3 * RIPPLES);
 
@@ -579,9 +677,14 @@
     const ease = 1 - Math.exp(-dt / 0.28);
     for (const k in want) current[k] += (want[k] - current[k]) * ease;
 
-    // Hero radius also depends on the width, so the sphere never outgrows
-    // a narrow window.
-    const radius = Math.min(current.r * viewH, viewW * 0.42);
+    // Inner rings first, the great one last, each overlapping the next
+    const built = Math.min(current.build, buildClock);
+    for (let i = 0; i < RINGS; i++) {
+      const t = Math.min(Math.max(built * 1.9 - (RINGS - 1 - i) * 0.3, 0), 1);
+      buildData[i] = t >= 1 ? 1 : smooth(t);
+    }
+    const swarm = Math.min(1, built * 8, (1 - built) * 5) * Math.min(current.glow, 1);
+    const radius = current.r * viewH;
     const cx = current.x * viewW;
     const cy = (1 - current.y) * viewH;
 
@@ -620,6 +723,10 @@
     gl.uniform1f(field.uStir, pointer.stir);
     gl.uniform3f(field.uObject, cx, cy, radius);
     gl.uniform1f(field.uGlow, current.glow);
+    gl.uniform3f(field.uCam, current.cam, current.lens, current.rise);
+    gl.uniform4fv(field.uBuild, buildData);
+    gl.uniform2f(field.uSwarm, swarm, 0.3 + 0.7 * built);
+    gl.uniform1f(field.uDune, Math.max(0, current.dune * viewH));
     gl.uniform3f(field.uLight, lx / ll, ly / ll, lz / ll);
     gl.uniformMatrix3fv(field.uRing, false, ringData);
     gl.uniform4fv(field.uQuiet, quietData);
@@ -651,6 +758,7 @@
       if (!fits()) resize();
       measure();
       reveal = 2;
+      buildClock = 1;
       current = null;
       time = 8;
       render(0);
@@ -708,7 +816,7 @@
 
   let last = performance.now();
   let born = last;
-  awakeUntil = born + 4000;
+  awakeUntil = born + CONSTRUCTION * 1000 + 2500;
   let slow = 0, counted = 0;
   let onScreen = true;
 
@@ -737,6 +845,11 @@
     }
 
     reveal = Math.min((now - born) / 1000 / INTRO, 1) * 1.1;
+    if (buildClock < 1) {
+      buildClock = Math.min((now - born) / 1000 / CONSTRUCTION, 1);
+      // Closed: the shock runs out over the sand
+      if (buildClock === 1 && current) ripples[0] = { x: current.x * viewW, y: current.y * viewH, at: time };
+    }
     render(Math.min(gap / 1000, 0.05));
   }
   raf = requestAnimationFrame(frame);
@@ -758,7 +871,7 @@
         current = null;
         pointer.seen = false;
         born = performance.now();
-        reveal = 0;
+        reveal = buildClock = 0;
       }
       last = performance.now();
       raf = requestAnimationFrame(frame);

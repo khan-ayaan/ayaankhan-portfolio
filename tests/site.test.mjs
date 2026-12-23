@@ -119,7 +119,7 @@ test('llms.txt has specific when-to-use guidance', () => {
 test('index.html.md mirrors the homepage content', () => {
   const md = read('index.html.md');
   assert.match(md, /^# Ayaan Khan\n/);
-  const sections = [...html.matchAll(/<h2 class="section__title[^"]*">([^<]+)<\/h2>/g)].map((m) => m[1]);
+  const sections = [...html.matchAll(/<h2 class="section__title[^"]*"[^>]*>([^<]+)<\/h2>/g)].map((m) => m[1]);
   assert.equal(sections.length, 5);
   for (const s of sections) assert.ok(md.includes(`\n## ${s}\n`), `Markdown missing section ${s}`);
   const projects = [...html.matchAll(/<h3 class="project__title"><button[^>]*>([^<]+)<\/button><\/h3>/g)].map((m) => m[1]);
@@ -168,7 +168,8 @@ test('every ASCII pose belongs to an element on the page', () => {
   const poses = read('js/ascii-bg.js').match(/const POSES = \{([\s\S]*?)\n  \};/)[1];
   const ids = [...poses.matchAll(/^    (\w+):/gm)].map((m) => m[1]);
   assert.ok(ids.length >= 6);
-  for (const id of ids) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
+  // "gather" is a waypoint on the way into the footer, not a section
+  for (const id of ids.filter((i) => i !== 'gather')) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
 });
 
 test('404.html is noindex, root-absolute, and points agents to the docs', () => {
