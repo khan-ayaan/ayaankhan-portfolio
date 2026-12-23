@@ -347,12 +347,13 @@
     for (let i = 0; i < 4; i++) box(grey(0.15, k), -11 * q, (-13 + i * 8) * q, (i === 3 ? 12 : 22) * q, 3.5 * q);
     g.restore();
   }
-  // The visitor's letter comes in from the right, loops once and lands
+  // The visitor's letter comes in from the right (js/flight.js folds it and
+  // throws it, at this size and height), loops once and lands in his hand
   function plane(t, f) {
-    const k = clamp((t - sentAt) / 2.6);
+    const k = clamp((t - sentAt) / 2.2);
     if (k >= 1 || sentAt < 0) return;
     const path = (v) => {
-      const e = smooth(v), loop = smooth((v - 0.35) / 0.4) * TAU;
+      const e = 1 - (1 - v) ** 2, loop = smooth((v - 0.35) / 0.4) * TAU;
       return [mix(w + 40 * s, f.hand[0], e) + Math.sin(loop) * 62 * s,
         mix(h * 0.42, f.hand[1] - 8 * s, e) - (1 - Math.cos(loop)) * 46 * s - Math.sin(Math.PI * v) * 26 * s];
     };
@@ -364,8 +365,8 @@
     g.save();
     g.translate(x, y);
     g.rotate(Math.atan2(y2 - y, x2 - x || -1));
-    const r = 1.5 * s;
-    shape(grey(0), [30 * r, 0], [-24 * r, -20 * r], [-16 * r, 3 * r], [-22 * r, 18 * r]);
+    const r = 2 * s;
+    shape(grey(0), [38 * r, 0], [-32 * r, -27 * r], [-22 * r, 3 * r], [-30 * r, 25 * r]);
     shape(grey(1), [26 * r, 0], [-20 * r, -15 * r], [-10 * r, 0]);
     shape(grey(0.6), [26 * r, 0], [-10 * r, 1 * r], [-18 * r, 13 * r]);
     g.restore();
@@ -392,7 +393,7 @@
   /* ---------- One frame ---------- */
   let ran = 0;
   function draw(t, dt) {
-    const landed = sentAt >= 0 && t - sentAt > 2.5;
+    const landed = sentAt >= 0 && t - sentAt > 2.1;
     const act = sentAt >= 0 ? (landed ? (t - sentAt < 6 ? "happy" : "wave") : "wave") : mood;
     const want = { ...BASE, ...ACTS[act](t) };
     const ease = still ? 1 : 1 - Math.exp(-dt * (act === "run" || act === "happy" ? 16 : 9));

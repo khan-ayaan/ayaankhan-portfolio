@@ -176,7 +176,7 @@ test('decoding images sit in a .frame, and effect scripts load', () => {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);
   }
-  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'main']) assert.match(html, new RegExp(`<script defer src="js/${f}\\.js\\?v=\\w+"></script>`));
+  for (const f of ['ascii-bg', 'hero-text', 'decode', 'postcard', 'contact', 'buttons', 'main']) assert.match(html, new RegExp(`<script defer src="js/${f}\\.js\\?v=\\w+"></script>`));
 });
 
 test('css and js links carry the fingerprint of the current files', () => {
@@ -192,6 +192,32 @@ test('every ASCII pose belongs to an element on the page', () => {
   assert.ok(ids.length >= 6);
   // These are waypoints between sections, not sections
   for (const id of ids.filter((i) => !['strand', 'mark', 'gather'].includes(i))) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
+});
+
+test('the intro cannot leave the page covered', () => {
+  const css = read('css/style.css'), engine = read('js/ascii-bg.js');
+  assert.match(css, /\.intro:not\(\.intro-runs\) body::before[^{]*\{ animation: introOver 0s 2\.5s forwards; \}/, 'the cover lifts by itself');
+  assert.match(engine, /else endIntro\(\);\s*\}, 5000\);/, 'a stuck intro is ended');
+  assert.match(engine, /if \(next !== hero\) endIntro\(\);/, 'leaving the hero ends it');
+  // It waits for nothing but the page itself
+  assert.ok(html.indexOf('js/ascii-bg.js') < html.indexOf('gsap.min.js'), 'ascii-bg.js comes before the CDN scripts');
+  // The name is written with the glyphs the engine has
+  const [, ramp] = engine.match(/const RAMP = "([^"]+)"/), [, title] = engine.match(/const TITLE = "([^"]+)"/);
+  for (const letter of title) assert.ok(ramp.includes(letter), `"${letter}" is not in RAMP`);
+});
+
+test('the ring pictures for devices without a graphics chip exist', () => {
+  const srcs = [...read('js/ascii-bg.js').matchAll(/src: "(\/img\/ring-\w+\.webp)"/g)].map((m) => m[1]);
+  assert.equal(srcs.length, 2);
+  for (const src of srcs) assertResolves(src, 'js/ascii-bg.js');
+});
+
+test('every button takes part in the hover animation', () => {
+  for (const [tag] of html.matchAll(/<button[^>]*>/g)) {
+    // The title of a project card shows it in the card's round arrow
+    assert.match(tag, /class="[^"]*\b(btn|ink|project__toggle)\b/, `no .btn or .ink: ${tag}`);
+  }
+  assert.doesNotMatch(read('css/style.css'), /@media[^{]*\(\s*(any-)?hover\b/, "the owner's laptop reports no hover");
 });
 
 test('404.html is noindex, root-absolute, and points agents to the docs', () => {

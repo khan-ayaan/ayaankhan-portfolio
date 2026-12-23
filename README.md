@@ -41,14 +41,16 @@ python -m http.server 8000
 index.html        one-page site (hero, about, timeline, projects, skills, contact)
 css/style.css     dark theme, large type, tooltips, reveal styles
 js/main.js        smooth scroll, title reveals, phone menu, accordions
-js/ascii-bg.js    ASCII engine: the great ring, dunes and contour lines (whole page on desktop, hero and footer on phones)
+js/ascii-bg.js    ASCII engine: the intro, the great ring, dunes and contour lines (whole page on desktop, hero and footer on phones)
+js/buttons.js     how every button behaves under a cursor, a finger or the keyboard
 js/hero-text.js   hero name that scatters near the cursor (desktop only)
 js/decode.js      pictures that resolve from ASCII into the photo
 js/postcard.js    the ASCII Zürich on the contact postcard
 js/contact.js     contact form that answers, and "build the ring from your name" at the end
+js/flight.js      the sent letter folds into a paper plane and flies into the picture (loaded on demand)
 js/gym.js         Escape the Gym, playable in the browser (loaded on demand)
 js/feedback.js    notes on the page itself, only with ?feedback in the address (loaded on demand)
-img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites)
+img/              project thumbnails (16:9 screenshots; Escape the Gym is an animated WebP; gym/ holds the game's sprites; ring-*.webp is the ring for devices without a graphics chip)
 fonts/            Press Start 2P for the game, with its OFL licence
 downloads/        downloadable files (escape-the-gym.zip, the pygame game)
 favicon.svg       favicon

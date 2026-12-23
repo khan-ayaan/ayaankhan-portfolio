@@ -156,8 +156,8 @@ function build() {
   dialog.innerHTML = `
     <div class="gym__bar">
       <h1 class="gym__title" id="gym-title">Escape the Gym</h1>
-      <button type="button" class="gym__button" data-restart>Restart</button>
-      <button type="button" class="gym__button" data-close>Close</button>
+      <button type="button" class="gym__button ink" data-restart>Restart</button>
+      <button type="button" class="gym__button ink" data-close>Close</button>
     </div>
     <canvas class="gym__screen" width="${WIDTH}" height="${HEIGHT}" tabindex="0" autofocus
       role="img" aria-label="Game screen" aria-describedby="gym-hint"></canvas>

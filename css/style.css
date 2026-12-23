@@ -100,12 +100,25 @@ a { color: inherit; text-decoration: none; }
 .nav__links a {
   display: inline-block;
   padding: 0.5rem 0;
-  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.4rem) / 0 1px no-repeat;
+  background: linear-gradient(currentColor, currentColor) 100% calc(100% - 0.4rem) / 0 1px no-repeat;
   transition: background-size 0.45s var(--ease-out);
 }
-.nav__links a:hover, .nav__links a[aria-current] { background-size: 100% 1px; }
+/* The line draws itself from the left and leaves to the right */
+.nav__links a:hover, .nav__links a[aria-current] { background-size: 100% 1px; background-position-x: 0; }
+
+/* The mark is written again in one stroke */
+@media (prefers-reduced-motion: no-preference) {
+  .nav__logo:is(:hover, :focus-visible) .nav__mark path { stroke-dasharray: 1; animation: sign 0.9s cubic-bezier(0.6, 0, 0.2, 1); }
+}
+@keyframes sign { from { stroke-dashoffset: 1; } }
 
 .nav__menu { display: none; }
+/* "Menu" rolls over into "Close" */
+.swap { display: grid; overflow: hidden; overflow: clip; }
+.swap > span { grid-area: 1 / 1; transition: transform 0.45s cubic-bezier(0.3, 0, 0.1, 1); }
+.swap > span + span, [aria-expanded="true"] > .swap > span { transform: translateY(-120%); }
+.swap > span + span { transform: translateY(120%); }
+[aria-expanded="true"] > .swap > span + span { transform: none; }
 
 @media (max-width: 760px) {
   .nav__menu {
@@ -113,7 +126,7 @@ a { color: inherit; text-decoration: none; }
     min-height: 2.75rem;
     padding: 0 1.1rem;
     margin-right: -0.25rem;
-    border: 1px solid var(--line);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     border-radius: 999px;
     background: var(--bg);
     color: var(--text);
@@ -236,12 +249,77 @@ body.no-field .hero__glow { display: block; }
 }
 @keyframes heroIn { from { opacity: 0; transform: translateY(1rem); } }
 
+/* ============ Intro ============
+   html.intro is set in the head, js/ascii-bg.js plays the scene on its canvas
+   in front of everything and takes the class away. The page is complete
+   underneath the whole time. Should the engine never start, the cover lifts
+   by itself. */
+.intro body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--bg);
+}
+.intro #ascii-bg { z-index: 201; }
+.intro:not(.intro-runs) body::before, .intro:not(.intro-runs) #ascii-bg { animation: introOver 0s 2.5s forwards; }
+@keyframes introOver { to { z-index: -1; } }
+.intro :is(.hero__kicker, .hero__foot, .nav) { animation: none; }
+.intro-done .hero__name { animation: heroIn 0.8s var(--ease-out) backwards; }
+
 @media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
   .hero__name { font-size: min(17vw, 10rem); }
   .hero__foot { display: grid; justify-content: start; }
 }
 
-/* ============ Buttons ============ */
+/* ============ Buttons ============
+   One behaviour for all of them, driven by js/buttons.js: .btn, and .ink on
+   anything else that is pressed. --ink is what floods in, --on-ink the label
+   on top of it. The ink is a circle that grows out of --ix/--iy, the spot
+   where the cursor came in. */
+.btn, .ink {
+  --ink: var(--text);
+  --on-ink: var(--bg);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  overflow: clip;
+  transition: color 0.3s ease, border-color 0.3s ease, scale 0.15s ease-out, translate 0.35s ease-out;
+}
+:is(.btn, .ink)::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: var(--ix, 50%);
+  top: var(--iy, 50%);
+  width: 225%;                /* twice the diagonal: covers it from any corner */
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--ink);
+  transform: translate(-50%, -50%) scale(0);
+  transition: transform 0.55s cubic-bezier(0.3, 0, 0.1, 1);
+}
+:is(.btn, .ink).is-hot { color: var(--on-ink); border-color: var(--text); }
+:is(.btn, .ink).is-hot::before { transform: translate(-50%, -50%) scale(1); }
+:is(.btn, .ink):not(:disabled):active { scale: 0.96; }
+
+/* The label, once buttons.js has cut it up: each letter leaves through the
+   top while its twin comes in from below. Arrows go where they point. */
+.roll > span { display: inline-flex; overflow: hidden; overflow: clip; overflow-clip-margin: 0.04em; vertical-align: top; }
+.roll i {
+  --rx: 0%;
+  --ry: -130%;
+  position: relative;
+  font-style: normal;
+  transition: transform 0.45s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.roll i:is([data-letter="↗"], [data-letter="→"]) { --rx: 130%; }
+.roll i[data-letter="→"] { --ry: 0%; }
+.roll i[data-letter="↓"] { --ry: 130%; }
+.roll i::before, .roll i::after { content: attr(data-letter); }
+.roll i::after { position: absolute; inset: 0; transform: translate(calc(-1 * var(--rx)), calc(-1 * var(--ry))); }
+.is-hot .roll i { transform: translate(var(--rx), var(--ry)); }
+
 .btn {
   display: inline-flex;
   align-items: center;
@@ -253,15 +331,15 @@ body.no-field .hero__glow { display: block; }
   padding: 0.6rem 1.6rem;
   border-radius: 999px;
   border: 1px solid transparent;
-  transition: background-color 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+  max-width: 100%;
 }
 button.btn { cursor: pointer; }
+button.btn:disabled { cursor: progress; }
+/* While something is on its way: the spinner of a terminal */
+.btn[data-spin]::after { content: attr(data-spin); content: attr(data-spin) / ""; width: 1ch; margin-left: 0.8rem; font: 600 1em Consolas, ui-monospace, "SF Mono", Menlo, monospace; }
 
-.btn--primary { background: var(--text); color: var(--bg); }
-.btn--primary:hover { background: var(--bg); border-color: var(--text); color: var(--text); }
-
+.btn--primary { --ink: var(--bg); --on-ink: var(--text); border-color: var(--text); background: var(--text); color: var(--bg); }
 .btn--ghost { border-color: rgba(255, 255, 255, 0.28); background: var(--bg); color: var(--text); }
-.btn--ghost:hover { background: var(--text); border-color: var(--text); color: var(--bg); }
 
 /* ============ Sections ============ */
 .section { padding: clamp(6rem, 13vw, 12rem) var(--gutter); }
@@ -276,6 +354,7 @@ button.btn { cursor: pointer; }
   letter-spacing: -0.055em;
   margin-left: -0.04em;
   margin-bottom: clamp(2.5rem, 6vw, 5.5rem);
+  width: fit-content;    /* the ASCII steps back from this box, so no wider than the word */
 }
 /* main.js splits the word into letters that rise out of this clip */
 .rise { display: inline-flex; overflow: clip; overflow-clip-margin: 0.05em; padding: 0 0.06em 0.16em 0; margin-bottom: -0.16em; }
@@ -304,7 +383,8 @@ button.btn { cursor: pointer; }
 
 .github-link { gap: 0.8rem; margin-top: clamp(2rem, 3vw, 3rem); padding-left: 1.2rem; }
 .github-link img { filter: invert(1); }
-.github-link:hover img { filter: none; }
+.github-link img { transition: filter 0.3s ease; }
+.github-link.is-hot img { filter: none; }
 
 .about__grid {
   display: grid;
@@ -329,15 +409,18 @@ button.btn { cursor: pointer; }
 }
 .about__text [lang="de"] { hyphens: manual; }
 .about__text strong { color: var(--text); font-weight: 500; }
+/* A faint line at rest; hovered, a bright one draws itself over it */
 .about__link {
+  --line: linear-gradient(currentColor, currentColor);
   color: var(--text);
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.35);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  transition: text-decoration-color 0.25s ease;
+  padding-bottom: 0.12em;
+  background: var(--line) 100% 100% / 0 1px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)) 0 100% / 100% 1px no-repeat;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: background-size 0.45s var(--ease-out);
 }
-.about__link:hover { text-decoration-color: var(--text); }
+.about__link:is(:hover, :focus-visible) { background-size: 100% 1px, 100% 1px; background-position: 0 100%, 0 100%; }
 
 .about__facts { list-style: none; margin-top: clamp(2rem, 4vw, 3.5rem); }
 .about__facts li {
@@ -476,9 +559,22 @@ button.btn { cursor: pointer; }
 }
 
 /* The last small one leads to GitHub instead of opening */
-.project--more .project__thumb { display: grid; place-items: center; background: var(--bg-soft); }
+.project--more .project__thumb { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; background: var(--bg-soft); }
 .project--more .project__thumb img { width: 26%; height: auto; filter: invert(1); }
-.project--more:hover .project__thumb img, .project--more:focus-visible .project__thumb img { filter: invert(1); }
+/* The logo's white disc grows until it fills the tile, the cat turns white */
+.project--more .project__thumb::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 24%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--text);
+  transform: scale(0);
+  transition: transform 0.6s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.project--more:is(:hover, :focus-visible) .project__thumb::before { transform: scale(5); }
+.project.project--more:is(:hover, :focus-visible) .project__thumb img { filter: none; }
 .project--more .project__title, .project--more .project__oneliner { display: block; }
 .project--more .project__head > span:first-child { background: var(--bg); box-shadow: 0 0 1rem 0.5rem var(--bg); }
 
@@ -518,10 +614,9 @@ button.btn { cursor: pointer; }
   color: var(--bg);
   font: 500 1rem var(--font-head);
   cursor: pointer;
-  transition: background-color 0.25s ease, color 0.25s ease;
 }
-.project__play span { font-size: 0.7em; }
-.project__play:hover { background: var(--bg); color: var(--text); }
+.project__play.ink { --ink: var(--bg); --on-ink: var(--text); position: absolute; }
+.project__play > span:first-child { font-size: 0.7em; }
 .project__play:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 
 /* The toggle button lives inside the h3; its ::after stretches over the
@@ -567,11 +662,13 @@ button.btn { cursor: pointer; }
   display: grid;
   place-items: center;
   width: 2.75rem; height: 2.75rem;
-  border: 1px solid var(--line);
+  border: 1px solid rgba(255, 255, 255, 0.28);
   border-radius: 50%;
-  transition: transform 0.5s var(--ease-out), background-color 0.25s ease, color 0.25s ease;
+  pointer-events: none;       /* the card around it is what gets clicked */
 }
-.project:hover .project__chevron { background: var(--text); color: var(--bg); }
+.project__chevron.ink { transition: transform 0.6s var(--ease-out), color 0.3s ease, border-color 0.3s ease, scale 0.15s ease-out; }
+.project__chevron.ink::before { width: 290%; }
+.project:has(.project__toggle:active) .project__chevron, .project--more:active .project__chevron { scale: 0.9; }
 .project.is-open .project__chevron { transform: rotate(180deg); }
 
 /* Smooth expand via grid-rows trick. The inner element carries
@@ -655,9 +752,7 @@ button.btn { cursor: pointer; }
   color: var(--text);
   font: 600 0.9rem var(--font-head);
   cursor: pointer;
-  transition: border-color 0.2s ease;
 }
-.gym__button:hover { border-color: rgba(255, 255, 255, 0.55); }
 .gym__screen {
   grid-area: screen;
   display: block;
@@ -699,7 +794,8 @@ button.btn { cursor: pointer; }
   pointer-events: none;
 }
 .gym__lift { grid-area: lift; justify-self: end; font: 600 1.15rem var(--font-head); }
-.gym__lift:active { background: rgba(255, 255, 255, 0.16); }
+.gym__lift { transition: scale 0.1s ease-out, background-color 0.1s ease-out; }
+.gym__lift:active { scale: 0.94; background: rgba(255, 255, 255, 0.16); }
 
 /* Phone held sideways: controls move beside the screen */
 @media (orientation: landscape) and (max-height: 34rem) {
@@ -862,7 +958,14 @@ button.btn { cursor: pointer; }
   opacity: 0;
   transform: rotate(-16deg) scale(1.9);
 }
-.is-sent .postmark { opacity: 1; transform: rotate(-16deg); transition: opacity 0.12s, transform 0.28s cubic-bezier(0.3, 0, 0.9, 0.5); }
+.is-sent .postmark { opacity: 1; transform: rotate(-16deg); transition: opacity 0.12s 0.35s, transform 0.28s 0.35s cubic-bezier(0.3, 0, 0.9, 0.5); }
+
+/* js/flight.js has taken the letter off the card: only the card is left. A
+   new stamp goes on as the plane leaves, then a new sheet comes in. */
+.letter > * { transition: opacity 0.5s ease; }
+.letter.is-away > * { opacity: 0; transition: none; }
+.letter.is-away.is-sent .stamp { opacity: 1; animation: stuck 0.3s cubic-bezier(0.2, 0, 0.2, 1) backwards; }
+@keyframes stuck { from { opacity: 0; transform: rotate(9deg) scale(1.5); } }
 
 .contact__links {
   display: grid;
@@ -884,9 +987,31 @@ button.btn { cursor: pointer; }
   font-size: clamp(1.1rem, 1.7vw, 1.6rem);
   letter-spacing: -0.02em;
   overflow-wrap: anywhere;
-  transition: border-color 0.25s ease;
+  position: relative;
 }
-.contact__link:hover { border-color: var(--text); }
+/* Hovered: the line above draws itself, the address makes room for an arrow */
+.contact__link::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0 auto;
+  height: 1px;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.6s cubic-bezier(0.3, 0, 0.1, 1);
+}
+.contact__link:is(:hover, :focus-visible)::before { transform: none; transform-origin: left; }
+.contact__link::after {
+  content: "→";
+  content: "→" / "";
+  position: absolute;
+  right: 0;
+  opacity: 0;
+  transform: translateX(-1.5rem);
+  transition: transform 0.45s var(--ease-out), opacity 0.25s ease;
+}
+.contact__link[target]::after { content: "↗"; content: "↗" / ""; transform: translate(-1rem, 1rem); }
+.contact__link:is(:hover, :focus-visible)::after { opacity: 1; transform: none; }
 .contact__link-label { font: 400 1rem var(--font-body); letter-spacing: 0; color: var(--muted); }
 
 /* The form as a letter: one sentence after the other, with blanks */
@@ -899,7 +1024,7 @@ button.btn { cursor: pointer; }
 .letter__topics { border: 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .letter__topics legend { margin-bottom: 0.75rem; }
 .letter__topics label { position: relative; cursor: pointer; }
-.letter__topics span {
+.letter__topics .ink {
   display: block;
   padding: 0.45rem 1.1rem;
   border: 1px solid var(--edge);
@@ -907,11 +1032,11 @@ button.btn { cursor: pointer; }
   background: var(--bg);
   font-size: 1.1rem;
   letter-spacing: 0;
-  transition: background-color 0.2s ease, color 0.2s ease;
 }
-.letter__topics label:hover span { border-color: var(--text); }
+.letter__topics label:active .ink { scale: 0.96; }
 .letter .letter__topics input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.letter__topics input:checked + span { background: var(--text); color: var(--bg); }
+.letter__topics input:checked + span { border-color: var(--text); color: var(--on-ink); }
+.letter__topics input:checked + span::before { transform: translate(-50%, -50%) scale(1); }
 .letter__topics input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 .contact__form input,
@@ -949,8 +1074,22 @@ button.btn { cursor: pointer; }
   height: 1.05rem;
   margin-top: 0.2rem;
   padding: 0;
-  accent-color: var(--text);
+  appearance: none;
+  display: grid;
+  border: 1.5px solid var(--text);
+  border-radius: 4px;
+  cursor: pointer;
 }
+/* The tick is written, not switched on */
+.contact__form .contact__consent input::after {
+  content: "";
+  background: var(--bg);
+  clip-path: polygon(15% 48%, 27% 36%, 43% 53%, 74% 21%, 86% 33%, 43% 77%);
+  mask: linear-gradient(90deg, #000 50%, transparent 50%) 100% 0 / 200% 100%;
+  transition: mask-position 0.3s ease-out;
+}
+.contact__form .contact__consent input:checked { background: var(--text); }
+.contact__form .contact__consent input:checked::after { mask-position: 0 0; }
 .contact__form .contact__consent span {
   font-family: var(--font-body);
   font-weight: 400;
@@ -1040,11 +1179,20 @@ button.btn { cursor: pointer; }
 .footer .tooltip { color: var(--accent); }
 
 .legal summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 3px;
+  transition: color 0.2s ease;
 }
+.legal summary::-webkit-details-marker { display: none; }
+.legal summary::after { content: "+"; content: "+" / ""; display: inline-block; font: 500 1.2em/1 var(--font-head); transition: transform 0.45s var(--ease-out); }
+.legal[open] summary::after { transform: rotate(135deg); }
 .legal summary:hover { color: var(--text); }
+.legal:not([open]) summary:hover::after { transform: rotate(90deg); }
 .legal__body { margin-top: 0.9rem; max-width: 36rem; line-height: 1.6; }
 .legal__body p + p { margin-top: 0.75rem; }
 .legal__body strong { color: var(--text); }
