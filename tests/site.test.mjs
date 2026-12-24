@@ -229,6 +229,24 @@ test('every button takes part in the hover animation', () => {
   assert.doesNotMatch(read('css/style.css'), /@media[^{]*\(\s*(any-)?hover\b/, "the owner's laptop reports no hover");
 });
 
+test('the privacy text names the company behind every outside service', () => {
+  const COMPANY = {
+    'fonts.googleapis.com': 'Google LLC, US', 'fonts.gstatic.com': 'Google LLC, US',
+    'cdn.jsdelivr.net': 'Volentio JSD Limited, UK', 'formspree.io': 'Formspree, Inc.',
+  };
+  const legal = html.slice(html.indexOf('id="legal"')).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
+  // Everything the browser loads or sends by itself, in the page and its styles
+  const loads = [...html.matchAll(/<(?:script|img|link|form|source)\b[^>]*?(?:src|href|srcset|action)="https:\/\/([^\/"]+)[^>]*>/g)]
+    .map((m) => m[1]).filter((host) => host !== new URL(SITE).host);
+  const styles = [...read('css/style.css').matchAll(/url\(["']?https:\/\/([^\/"')]+)/g)].map((m) => m[1]);
+  const hosts = new Set([...loads, ...styles]);
+  assert.ok(hosts.has('cdn.jsdelivr.net') && hosts.has('formspree.io'));
+  for (const host of hosts) {
+    assert.ok(COMPANY[host], `${host} is new: name its company and country in the privacy text`);
+    assert.ok(legal.includes(COMPANY[host]), `the privacy text does not name ${COMPANY[host]}`);
+  }
+});
+
 test('404.html is noindex, root-absolute, and points agents to the docs', () => {
   const page = read('404.html');
   assert.match(page, /<meta name="robots" content="noindex">/);

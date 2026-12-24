@@ -88,6 +88,8 @@ A port of the pygame original in `downloads/escape-the-gym.zip`: same room, art 
 
 The GSAP and Lenis `<script>` tags are version-pinned with SRI (`integrity` sha384 + `crossorigin="anonymous"` + `referrerpolicy="no-referrer"`); a test enforces it. When bumping one, recompute its hash from the new file (`openssl dgst -sha384 -binary f.min.js | openssl base64 -A`) or the scripts are blocked and every effect dies. A `<meta name="referrer" content="strict-origin-when-cross-origin">` is the document-wide baseline.
 
+Every outside service the page loads from or sends to must be named in the Legal & Privacy text with its company and country (Swiss law, FADP). A test lists them and fails when a new host appears.
+
 ## Reveal system (don't regress this)
 
 `.reveal` elements are hidden by JS and revealed by per-element once-only ScrollTriggers. Section titles, the only ones left, are split into letters that rise out of a clip; any other `.reveal` element fades in (`hide`/`settle`/`reveal` in `main.js` handle both kinds). The whole word stays available to screen readers in an `.sr-only` span. Two guards prevent a full-screen black flash that plain `gsap.from` reveals caused:
