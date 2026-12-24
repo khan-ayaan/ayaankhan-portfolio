@@ -106,6 +106,7 @@ One WebGL2 canvas (`#ascii-bg`, `z-index: -1`; the page color lives on `html`, n
 
 - **Two passes.** Pass 1 runs once per character cell (about 20,000 fragments on a laptop) and does all the maths. Pass 2 covers the screen and only copies glyph pixels. Keep per-cell work in pass 1; the same maths per pixel would cost over 100× as much.
 - **Cell size** comes from `cellFor(width)`: 4×7 CSS px below 600 px, 6×11 up to 2200, 8×14 above, so the ring always has enough characters to read as a ring.
+- **Canvas size** comes from the canvas's own box, unrounded, times the device pixel ratio. `innerWidth` includes the scrollbar, and whole CSS px miss the screen's pixels at 125 % scaling; both once made the browser rescale the canvas, which blurs every character.
 - **Glyphs** are the letters of "Ayaan Khan, Zürich" plus punctuation. The atlas is drawn at the cell's exact device-pixel size (sharp, no filtering), and each glyph's real ink is measured to build an even brightness ramp in whatever monospace font the visitor has.
 - **Pass 1 is a ping-pong buffer**: it reads its own last frame for the afterglow and the cursor's wake. Clicks add ripples.
 - **Construction**: on load the rings are built one by one, inner first, while characters stream in (`CONSTRUCTION`, 1.9 s; the owner found 4.2 s too slow). A pose's `build` (0–1) caps how much stands, which is how the footer rebuilds it with the scroll.

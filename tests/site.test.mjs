@@ -236,6 +236,14 @@ test('a first visit does not stand still while the ring is compiled', () => {
   assert.equal(noise & (noise - 1), 0, 'NOISE is a power of two');
 });
 
+test('the canvas has exactly the pixels it is shown on', () => {
+  // innerWidth includes the scrollbar; rounded CSS px are off at 125 % scaling
+  const resize = read('js/ascii-bg.js').match(/  function resize\(\) \{[\s\S]*?\n  \}\n/)[0].replace(/\/\/.*/g, '');
+  assert.doesNotMatch(resize, /innerWidth|innerHeight/);
+  assert.match(resize, /canvas\.width = Math\.round\(shown\.width \* dpr\)/);
+  assert.match(resize, /canvas\.height = Math\.round\(shown\.height \* dpr\)/);
+});
+
 test('the intro moves the real headline and nothing else', () => {
   const engine = read('js/ascii-bg.js');
   // startIntro() takes the first text node apart letter by letter

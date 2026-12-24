@@ -738,11 +738,16 @@
   const cellFor = (w) => (w < 600 ? [4, 7] : w < 2200 ? [6, 11] : [8, 14]);
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
-    viewW = roams ? window.innerWidth : canvas.clientWidth;
-    viewH = roams ? window.innerHeight : canvas.clientHeight;
+    // Not innerWidth: that includes the scrollbar, and the browser would squeeze
+    // the canvas beside it
+    viewW = canvas.clientWidth;
+    viewH = canvas.clientHeight;
     const [CELL_W, CELL_H] = cellFor(viewW);
-    canvas.width = Math.round(viewW * dpr);
-    canvas.height = Math.round(viewH * dpr);
+    // From the unrounded box: at 125 % scaling, whole CSS px miss the screen's
+    // pixels by one, and every character comes out slightly blurred
+    const shown = canvas.getBoundingClientRect();
+    canvas.width = Math.round(shown.width * dpr);
+    canvas.height = Math.round(shown.height * dpr);
     const cw = Math.round(CELL_W * dpr);
     const ch = Math.round(CELL_H * dpr);
     cols = Math.ceil(canvas.width / cw);
@@ -1472,14 +1477,17 @@
   window.addEventListener("scroll", () => { awakeUntil = performance.now() + 1200; }, { passive: true });
 
   let resizeTimer;
-  window.addEventListener("resize", () => {
+  const refitSoon = () => {
     clearTimeout(resizeTimer);
     // Snap to the new layout: positions are shares of the viewport, so
     // easing over from the old one would drift the ring across the text
     resizeTimer = setTimeout(() => { resize(); measure(); current = null; refitIntro(); }, 80);
-  });
+  };
+  window.addEventListener("resize", refitSoon);
   // Accordions, late fonts and images all move the sections
   new ResizeObserver(() => {
+    // A scrollbar that comes or goes changes the canvas without a resize event
+    if (roams && !fits()) refitSoon();
     const refit = !roams && !fits();
     if (refit) resize();
     measure();
