@@ -46,11 +46,11 @@
   const INTRO = 0.6;              // seconds for the field to come up
   const CONSTRUCTION = 1.9;       // seconds to build the ring on arrival
 
-  // The intro (html.intro, set in the head of index.html): the name is typed
-  // in huge letters, then the camera pulls back and the name turns out to be
-  // one line of the ring, which is being built around it.
-  const TITLE = "Ayaan Khan";
-  const TYPING = 0.6, HOLD = 0.35, PULL = 1.8;   // seconds
+  // The intro (html.intro, set in the head of index.html): the headline stands
+  // alone, then one camera move takes it to its place while the ring rises
+  // above it. Milliseconds; the easing belongs to the camera.
+  const RISE = 900, STEP = 38;    // a letter coming up, and the next one after it
+  const MOVE = { delay: 820, duration: 1700, easing: "cubic-bezier(0.6, 0, 0.16, 1)" };
 
   const canvas = window.asciiCanvas || document.createElement("canvas");   // made in the head for the intro
   canvas.id = "ascii-bg";
@@ -499,77 +499,6 @@
     }
   `;
 
-  // Pass 2 during the intro: the same characters through a camera that can go
-  // close enough for one of them to fill the screen. They come from bigger
-  // drawings (uBig, one layer per glyph) and turn into the sharp ones at the end.
-  const zoomSrc = `#version 300 es
-    precision highp float;
-    precision highp sampler2DArray;
-    uniform sampler2D uField;
-    uniform sampler2D uAtlas;
-    uniform sampler2D uInk;
-    uniform sampler2DArray uBig;
-    uniform vec2 uCellPx;
-    uniform vec2 uCells;
-    uniform vec4 uView;              // the point it looks at, where that is on screen
-    uniform float uZoom;
-    uniform float uLod;
-    uniform float uEdge;             // how far out from the name characters are lit
-    uniform float uDiagonal;
-    uniform ivec2 uTitle;            // first cell of the name
-    uniform int uLetters[${TITLE.length}];
-    uniform float uTyped;
-    uniform float uCaret;
-    uniform vec3 uPaper;
-    uniform vec3 uType;
-    out vec4 result;
-    float hash(vec2 p) {
-      vec3 q = fract(vec3(p.xyx) * 0.1031);
-      q += dot(q, q.yzx + 33.33);
-      return fract((q.x + q.y) * q.z);
-    }
-    void main() {
-      vec2 at = (uView.xy + (gl_FragCoord.xy - uView.zw) / uZoom) / uCellPx;
-      ivec2 cell = ivec2(floor(at));
-      vec2 inside = fract(at);
-      result = vec4(uPaper, 1.0);
-      if (any(lessThan(at, vec2(0.0))) || any(greaterThanEqual(at, uCells))) return;
-
-      // The name keeps its cells until the camera is almost back
-      int nth = cell.x - uTitle.x;
-      bool named = cell.y == uTitle.y && nth >= 0 && nth < ${TITLE.length};
-      float mine = named ? smoothstep(1.05, 2.4, uZoom) : 0.0;
-      if (cell.y == uTitle.y && nth == int(uTyped) && uCaret > 0.0) {
-        vec2 box = step(vec2(0.10, 0.12), inside) * step(inside, vec2(0.90, 0.90));
-        result.rgb = mix(uPaper, uType, box.x * box.y * uCaret);
-        return;
-      }
-      vec3 color = uPaper;
-      if (mine < 1.0) {
-        vec4 f = texelFetch(uField, cell, 0);
-        float seed = hash(vec2(cell));
-        float away = length(((vec2(cell) + 0.5) * uCellPx - uView.xy) * uZoom) / uDiagonal + 0.22 * seed;
-        float on = smoothstep(uEdge, uEdge - 0.10, away);
-        // White hot where the light has just arrived
-        float lum = min(f.r * on + 0.5 * on * (1.0 - smoothstep(uEdge - 0.30, uEdge - 0.10, away)) * step(0.4, seed) * step(0.02, f.r), 1.0);
-        if (lum > 0.02) {
-          int dir = int(f.g * 8.0 + 0.5);
-          int glyph = dir == 5 ? ${RAMP.length - 1} : dir > 0 ? ${RAMP.length - 1} + dir
-            : int(texelFetch(uInk, ivec2(int(lum * ${LUT - 1}.0 + 0.5), 0), 0).r * 255.0 + 0.5);
-          float ink = textureLod(uBig, vec3(inside, float(glyph)), uLod).r;
-          float sharp = texelFetch(uAtlas, ivec2(vec2(glyph, 0) * uCellPx + inside * uCellPx), 0).r;
-          ink = mix(sharp, ink, smoothstep(1.0, 1.2, uZoom));
-          float shade = dir == 5 ? lum : dir > 0 ? lum * 1.25 : 0.22 + 0.78 * lum;
-          color = mix(uPaper, uType, ink * shade * mix(1.0, 0.62, smoothstep(2.0, 9.0, uZoom)));
-        }
-      }
-      if (mine > 0.0 && float(nth) < uTyped) {
-        color = mix(color, mix(uPaper, vec3(1.0), textureLod(uBig, vec3(inside, float(uLetters[nth])), uLod).r), mine);
-      }
-      result = vec4(color, 1.0);
-    }
-  `;
-
   function program(fragmentSrc, names) {
     const p = gl.createProgram();
     [[gl.VERTEX_SHADER, vertexSrc], [gl.FRAGMENT_SHADER, fragmentSrc]].forEach(([type, src]) => {
@@ -793,6 +722,10 @@
     });
     quiet = [...document.querySelectorAll("[data-quiet]")].map((el) => {
       const r = el.getBoundingClientRect();
+      if (intro && hero.contains(el)) {           // on the move: ask the layout
+        const { left, right, top, bottom } = flat(el);
+        return { x0: left, x1: right, y0: top, y1: bottom };
+      }
       return { x0: r.left, x1: r.right, y0: r.top + y, y1: r.bottom + y };
     });
     drawWord();
@@ -926,135 +859,102 @@
   }
   let awakeUntil = 0;             // full frame rate until then, 30 fps after
 
-  /* ---------------- The intro ---------------- */
-  let intro = null;               // { clock, back 0..1, x, y, zoom, ... } while it runs
-  let outward = false;            // the ring is built from the name outwards
+  /* ---------------- The intro ----------------
+     One headline, one camera, one clock. The name on the title card is the
+     real <h1>, only moved. `move` takes it home, and render() puts the ring,
+     the sand and the dimmed areas through the very same movement, so the
+     picture and the type cannot drift apart. */
+  let intro = null;               // { name, parts, move, from } while it runs
   const root = document.documentElement;
-  // Where the name goes. Also called again if the page is laid out anew (late
-  // fonts, a turned phone) while the name is still being typed.
-  function aimIntro() {
-    const [cw, ch] = atlasCell;
-    // Turn the great ring so that the spot where its construction begins
-    // faces the visitor, high above the sand
-    const pose = poseAt(0), radius = pose.r * viewH;
-    const wide = TITLE.length / 2 * viewW / cols;
-    let best = { score: -9, a: 0, sx: viewW / 2, sy: viewH * 0.3 };
-    for (let a = 0; a < 2 * Math.PI; a += 0.05) {
-      spun[0] = a;
-      orient(0, 0, pose, 0, 0);
-      const [px, py, pz] = [ringData[0], ringData[3], ringData[6]];
-      const depth = pose.lens / (pose.cam - pz);
-      const sx = pose.x * viewW + px * depth * radius, sy = pose.y * viewH - (py - pose.rise) * depth * radius;
-      if (sx < wide * 1.6 || sx > viewW - wide * 1.6 || sy < viewH * 0.08 || sy > viewH * (1 - pose.dune) - viewH * 0.12) continue;
-      const score = pz + 0.5 * py;
-      if (score > best.score) best = { score, a, sx, sy };
-    }
-    spun[0] = best.a;
-    const cx = Math.round(best.sx / viewW * canvas.width / cw - TITLE.length / 2);
-    const cy = Math.floor((1 - best.sy / viewH) * canvas.height / ch);
-    Object.assign(intro, {
-      cell: [cx, cy],
-      at: [(cx + TITLE.length / 2) * cw, (cy + 0.5) * ch],
-      close: (viewW < 700 ? 0.80 : 0.70) * canvas.width / (TITLE.length * cw),
-      size: [cw, ch],
-    });
+  // Layout offsets again: they don't notice that the name is being moved
+  function flat(el) {
+    let x = 0, y = 0;
+    for (let e = el; e; e = e.offsetParent) { x += e.offsetLeft; y += e.offsetTop; }
+    return { left: x, top: y, right: x + el.offsetWidth, bottom: y + el.offsetHeight };
   }
-  // The page was laid out anew. Once the camera moves there is no way back to
-  // aim again, so then the page simply shows.
-  function refitIntro() {
-    if (!intro) return;
-    if (intro.back) endIntro();
-    else aimIntro();
+  // Where the camera starts: the name in the middle of the screen, larger if
+  // there is room. From there everything goes to "none".
+  function aim() {
+    const { name, ink } = intro, home = flat(name);
+    const w = root.clientWidth, scale = Math.min(Math.max(0.84 * w / ink.width, 1), 1.4);
+    intro.from = {
+      x: w / 2 - (ink.left + ink.width / 2) * scale - home.left,
+      y: viewH * 0.48 - (ink.top + ink.height / 2) * scale - home.top,
+      scale, home,
+    };
+    return [{ transform: `translate(${intro.from.x}px, ${intro.from.y}px) scale(${scale})` }, { transform: "translate(0px, 0px) scale(1)" }];
+  }
+  // A point of the finished picture, seen through the camera of this moment
+  function through(k) {
+    const { x, y, scale, home } = intro.from, s = scale + (1 - scale) * k;
+    return { s, x: (px) => home.left + (px - home.left) * s + x * (1 - k), y: (py) => home.top + (py - home.top) * s + y * (1 - k) };
   }
   function startIntro() {
-    const lens = program(zoomSrc, ["uField", "uAtlas", "uInk", "uBig", "uCellPx", "uCells", "uView", "uZoom", "uLod", "uEdge",
-      "uDiagonal", "uTitle", "uLetters", "uTyped", "uCaret", "uPaper", "uType"]);
-    const [cw, ch] = atlasCell;
-
-    // Every glyph once more, big. Same drawing as buildAtlas.
-    const H = 320, W = Math.round(H * cw / ch), chars = [...RAMP, ...LINES];
-    const c = document.createElement("canvas");
-    c.width = W;
-    c.height = H;
-    const x = c.getContext("2d", { willReadFrequently: true });
-    x.textAlign = "center";
-    x.textBaseline = "middle";
-    x.font = `600 ${Math.round(H * 0.86)}px Consolas, ui-monospace, "SF Mono", Menlo, monospace`;
-    const big = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE4);
-    gl.bindTexture(gl.TEXTURE_2D_ARRAY, big);
-    gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 7, gl.RGBA8, W, H, chars.length);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    chars.forEach((g, i) => {
-      x.fillStyle = "#000";
-      x.fillRect(0, 0, W, H);
-      x.fillStyle = "#fff";
-      x.fillText(g, W / 2, H * 0.52, W * 1.25);
-      gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, W, H, 1, gl.RGBA, gl.UNSIGNED_BYTE, c);
+    const name = hero.querySelector(".hero__name"), box = name.getBoundingClientRect();
+    // The letters one by one, each exactly where the headline has it. Drawn by
+    // CSS: the words themselves stay in the <h1> once.
+    const range = document.createRange(), text = name.firstChild;
+    range.selectNodeContents(text);
+    const all = range.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(name).fontSize);     // in em they survive a turned phone
+    const letters = document.createElement("span");
+    letters.className = "hero__letters";
+    letters.setAttribute("aria-hidden", "true");
+    [...text.data].forEach((letter, i) => {
+      if (!letter.trim()) return;
+      range.setStart(text, i);
+      range.setEnd(text, i + 1);
+      const span = document.createElement("span");
+      span.dataset.letter = letter;
+      span.style.left = `${(range.getBoundingClientRect().left - box.left) / size}em`;
+      letters.append(span);
     });
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.generateMipmap(gl.TEXTURE_2D_ARRAY);
-    gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach((k) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, gl.CLAMP_TO_EDGE));
+    name.append(letters);
+    intro.name = name;
+    intro.letters = letters;
+    intro.ink = { left: all.left - box.left, top: all.top - box.top, width: all.width, height: all.height };
 
-    intro = { lens, clock: 0, back: 0, pace: 1, big: W };
-    aimIntro();
-    outward = true;
+    intro.move = name.animate(aim(), { ...MOVE, fill: "both" });
+    // The rest of the page comes in with the last of the movement, from the
+    // side the camera comes from. The kicker last: the name passes over it.
+    const late = [".hero__foot", ".nav", ".hero__kicker"].map((part, i) => document.querySelector(part).animate(
+      [{ opacity: 0, transform: "translateY(-0.9rem)" }, { opacity: 1, transform: "none" }],
+      { delay: MOVE.delay + MOVE.duration * 0.56 + i * 90, duration: 700, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both" }));
+    const rise = [...letters.children].map((span, i) => span.animate(
+      [{ transform: "translateY(118%)" }, { transform: "none" }],
+      { delay: i * STEP, duration: RISE, easing: "cubic-bezier(0.16, 1, 0.3, 1)", fill: "both", pseudoElement: "::before" }));
+    // The landscape fades in as one, without the sparks it has on a normal visit
+    const dawn = canvas.animate([{ opacity: 0 }, { opacity: 1 }], { delay: MOVE.delay, duration: 700, easing: "ease-out", fill: "both" });
+    intro.parts = [intro.move, dawn, ...late, ...rise];
     root.classList.add("intro-runs");
-    gl.useProgram(lens.program);
-    gl.uniform1i(lens.uField, 0);
-    gl.uniform1i(lens.uAtlas, 1);
-    gl.uniform1i(lens.uInk, 2);
-    gl.uniform1i(lens.uBig, 4);
-    gl.uniform1iv(lens.uLetters, [...TITLE].map((l) => Math.max(RAMP.indexOf(l), 0)));
-    gl.uniform3f(lens.uPaper, 11 / 255, 11 / 255, 14 / 255);
-    gl.uniform3f(lens.uType, 233 / 255, 233 / 255, 236 / 255);
-    gl.activeTexture(gl.TEXTURE0);
-    // Whatever happens to the animation, the page must not stay covered. A tab
-    // opened in the background waits until someone looks at it.
-    const watch = () => setTimeout(() => {
-      if (!intro) return;
-      if (document.hidden) document.addEventListener("visibilitychange", watch, { once: true });
-      else endIntro();
-    }, 5000);
-    watch();
     // Anything the visitor does means: get on with it
     ["pointerdown", "keydown", "wheel", "touchmove", "scroll"].forEach((type) =>
-      window.addEventListener(type, () => { if (intro) intro.pace = 5; }, { once: true, passive: true }));
+      window.addEventListener(type, () => intro?.parts?.forEach((a) => a.updatePlaybackRate(5)), { once: true, passive: true }));
   }
-  // Text and nav come in while the camera is still settling
-  function uncover() {
-    if (!root.classList.contains("intro")) return;
-    if (intro) root.classList.add("intro-done");
-    root.classList.remove("intro", "intro-runs");
-  }
-  function endIntro() {
-    uncover();
+  function endIntro(landed) {
     if (!intro) return;
-    gl.deleteProgram(intro.lens.program);
-    gl.activeTexture(gl.TEXTURE4);
-    gl.deleteTexture(gl.getParameter(gl.TEXTURE_BINDING_2D_ARRAY));
-    gl.activeTexture(gl.TEXTURE0);
+    const { parts = [], letters } = intro;
     intro = null;
+    root.classList.remove("intro", "intro-runs");
+    root.classList.add("intro-done");
+    letters?.remove();
+    // No animation may stay behind: a finished one still counts as a transform
+    // on the nav, and its phone menu would no longer cover the screen
+    parts.forEach((a) => {
+      if (landed && a.playState === "running") a.onfinish = () => a.cancel();
+      else a.cancel();
+    });
+    window.dispatchEvent(new Event("intro:done"));
   }
-  function lookThrough() {
-    const { lens, clock, back, size: [cw, ch], at, close, big, cell } = intro;
-    // Even speed on a zoom is even in the logarithm: slow off, slow in
-    const k = 1 - (back < 0.5 ? 4 * back ** 3 : 1 - (-2 * back + 2) ** 3 / 2);
-    const typed = Math.min(clock / TYPING, 1);
-    const zoom = Math.exp(Math.log(close) * k) * (1 + 0.07 * (1 - smooth(typed)) * k);
-    const mid = [canvas.width / 2, canvas.height * 0.5];
-    gl.useProgram(lens.program);
-    gl.uniform2f(lens.uCellPx, cw, ch);
-    gl.uniform2f(lens.uCells, cols, rows);
-    gl.uniform2i(lens.uTitle, ...cell);
-    gl.uniform4f(lens.uView, ...at, at[0] + (mid[0] - at[0]) * k, at[1] + (mid[1] - at[1]) * k);
-    gl.uniform1f(lens.uZoom, zoom);
-    gl.uniform1f(lens.uLod, Math.max(0, Math.log2(big / (cw * zoom))));
-    gl.uniform1f(lens.uEdge, 1.9 * smooth(back * 1.15) - 0.02);
-    gl.uniform1f(lens.uDiagonal, Math.hypot(canvas.width, canvas.height));
-    gl.uniform1f(lens.uTyped, Math.floor(typed * TITLE.length + 0.001));
-    gl.uniform1f(lens.uCaret, back > 0 ? 0 : 1);
+  // The page was laid out anew (late fonts, a turned phone): take aim again
+  function refitIntro() {
+    if (!intro?.move) return;
+    const { name, ink } = intro, range = document.createRange();
+    intro.move.effect.setKeyframes([]);
+    range.selectNodeContents(name.firstChild);
+    const all = range.getBoundingClientRect(), box = name.getBoundingClientRect();
+    Object.assign(ink, { left: all.left - box.left, top: all.top - box.top, width: all.width, height: all.height });
+    intro.move.effect.setKeyframes(aim());
   }
 
   /* ---------------- Frame ---------------- */
@@ -1073,6 +973,16 @@
     const ease = 1 - Math.exp(-dt / 0.28);
     for (const k in want) current[k] += (want[k] - current[k]) * ease;
 
+    // During the intro the whole picture goes through the headline's camera
+    const camera = intro?.move && through(intro.move.effect.getComputedTiming().progress ?? 0);
+    if (camera) {
+      current = { ...want };
+      current.x = camera.x(want.x * viewW) / viewW;
+      current.y = camera.y(want.y * viewH) / viewH;
+      current.r = want.r * camera.s;
+      current.dune = 1 - camera.y((1 - want.dune) * viewH) / viewH;
+    }
+
     // Phones have no scroll journey, so there the mark opens the closing
     // scene and turns into the ring by itself
     if (!roams && host === finale && !rebuilt) {
@@ -1083,15 +993,16 @@
       current.r = want.r + (Math.min(0.42 * viewW / viewH, 0.4) - want.r) * k;
     }
 
-    // Inner rings first, the great one last, each overlapping the next. After
-    // the intro the other way round: the great one grows out of the name.
+    // Inner rings first, the great one last, each overlapping the next
     const built = Math.min(current.build, buildClock);
     for (let i = 0; i < RINGS; i++) {
-      const t = Math.min(Math.max(built * 1.9 - (outward ? i : RINGS - 1 - i) * 0.3, 0), 1);
+      const t = Math.min(Math.max(built * 1.9 - (RINGS - 1 - i) * 0.3, 0), 1);
       buildData[i] = t >= 1 ? 1 : smooth(t);
       buildData[i] += (STROKES[i].build * (roams ? 1 : Math.min(buildClock * 8, 1)) - buildData[i]) * current.logo;
     }
-    const swarm = Math.min(1, built * 8, (1 - built) * 5) * Math.min(current.glow, 1) * (1 - current.logo);
+    // No loose characters in the intro: with the camera moving as well, only
+    // the arcs themselves stay readable
+    const swarm = intro ? 0 : Math.min(1, built * 8, (1 - built) * 5) * Math.min(current.glow, 1) * (1 - current.logo);
     const radius = current.r * viewH;
     const cx = current.x * viewW;
     const cy = (1 - current.y) * viewH;
@@ -1101,7 +1012,7 @@
     const lean = 1 - Math.exp(-dt / 0.35);
     pointer.leanX += (px * 0.35 - pointer.leanX) * lean;
     pointer.leanY += (-py * 0.2 - pointer.leanY) * lean;
-    orient(time, intro ? dt * smooth(intro.back) : dt, current, pointer.leanX, pointer.leanY);
+    orient(time, dt, current, pointer.leanX, pointer.leanY);
 
     // The key light sits up left and leans towards the cursor
     let lx = -0.45 + pointer.leanX * 5, ly = 0.75 - pointer.leanY * 6, lz = 0.85;
@@ -1111,7 +1022,8 @@
     for (const q of quiet) {
       if (n === QUIET) break;
       if (q.y1 < y - 120 || q.y0 > y + viewH + 120) continue;
-      quietData.set([q.x0, viewH - (q.y1 - y), q.x1, viewH - (q.y0 - y)], n++ * 4);
+      const { x0, x1, y0, y1 } = !camera ? q : { x0: camera.x(q.x0), x1: camera.x(q.x1), y0: camera.y(q.y0), y1: camera.y(q.y1) };
+      quietData.set([x0, viewH - (y1 - y), x1, viewH - (y0 - y)], n++ * 4);
     }
     quietData.fill(0, n * 4);
     ripples.forEach((r, i) => rippleData.set([r.x, viewH - r.y, time - r.at], i * 3));
@@ -1123,7 +1035,8 @@
     gl.viewport(0, 0, cols, rows);
     gl.useProgram(field.program);
     gl.uniform1f(field.uTime, time);
-    gl.uniform1f(field.uDt, live ? dt : 1);
+    // A moving camera would drag the afterglow behind everything it shows
+    gl.uniform1f(field.uDt, !live ? 1 : intro ? dt * 6 : dt);
     gl.uniform1f(field.uReveal, reveal);
     // The name only stands in the closing scene, once the mark is gone
     const there = word && current.logo < 0.05 && (roams ? y > maxScroll - viewH * 0.4 : host === finale);
@@ -1154,8 +1067,7 @@
     gl.bindTexture(gl.TEXTURE_2D, back.tex);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
-    if (intro) lookThrough();
-    else gl.useProgram(glyphs.program);
+    gl.useProgram(glyphs.program);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     front = 1 - front;
@@ -1234,11 +1146,26 @@
   }).observe(document.body);
 
   if (root.classList.contains("intro")) {
-    try {
-      // Later than that the CSS has given up waiting and shows the page
-      if (window.scrollY < 10 && performance.now() < 2400) startIntro();
-    } catch (err) { console.warn("intro skipped:", err); }
-    if (!intro) endIntro();
+    intro = {};
+    // Space Grotesk first, or the name would change its shape on the way. After
+    // 2.4 s the CSS has given up waiting and shows the page.
+    const { fontWeight, fontFamily } = getComputedStyle(hero.querySelector(".hero__name"));
+    const go = () => {
+      try {
+        if (window.scrollY < 10) startIntro();
+        else endIntro();
+      } catch (err) { console.warn("intro skipped:", err); endIntro(); }
+      // Whatever happens to the animation, the page must not stay empty
+      setTimeout(() => endIntro(), 5000);
+    };
+    const waited = new Promise((_, no) => setTimeout(no, 2400 - performance.now()));
+    Promise.race([document.fonts.load(`${fontWeight} 100px ${fontFamily}`, "Ayaan Khan"), waited])
+      .then(() => {
+        // A tab opened in the background waits until someone looks at it
+        if (!document.hidden) return go();
+        root.classList.add("intro-runs");
+        document.addEventListener("visibilitychange", go, { once: true });
+      }, () => endIntro());
   }
 
   let last = performance.now();
@@ -1274,23 +1201,19 @@
       }
     }
 
+    // The ring starts with the camera and closes when the name lands
     if (intro) {
-      intro.clock += Math.min(gap / 1000, 0.05) * intro.pace;
-      const since = Math.max(intro.clock - TYPING - HOLD, 0);
-      intro.back = Math.min(since / PULL, 1);
-      // The field itself is lit from the start, the construction follows the camera
-      born = now - Math.max(INTRO, since * 0.82) * 1000;
-      if (!since) born = now - INTRO * 1000;
+      const at = Math.min(Math.max(((intro.move?.currentTime ?? 0) - MOVE.delay) / MOVE.duration, 0), 1);
+      born = now - at * CONSTRUCTION * 1000;
       buildClock = 0;
       awakeUntil = now + 3500;
-      if (intro.back > 0.72) uncover();
-      if (intro.back === 1) endIntro();
+      if (at === 1) endIntro(true);
     }
 
     // On phones the mark waits until the footer fills most of the screen,
     // then stays for two more seconds
     if (host === finale && (!arrived || now - arrived < 2000)) born = Math.max(born, now - CONSTRUCTION * 290);
-    reveal = Math.min((now - born) / 1000 / INTRO, 1) * 1.1;
+    reveal = intro ? (intro.move ? 1.1 : 0) : Math.min((now - born) / 1000 / INTRO, 1) * 1.1;
     if (buildClock < 1) {
       buildClock = Math.min((now - born) / 1000 / CONSTRUCTION, 1);
       // Closed: the shock runs out over the sand

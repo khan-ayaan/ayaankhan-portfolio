@@ -61,12 +61,15 @@ The owner wants an animation on **every** button, on hover. One system: `.btn`, 
 
 ## Intro (`html.intro`)
 
-The name is typed in huge characters, then the camera pulls back and it turns out to be one line of the great ring, which is being built around it. 2.75 s, skipped five times faster by any click, key or scroll.
+One headline, one camera, one clock. The real `<h1>` stands alone on black, its letters rise like the section titles, then a single camera move takes it to its place while the ring rises above it. 2.5 s, five times faster after any click, key or scroll.
 
-- The inline script in the `index.html` head decides: not with reduced motion, on reload, back, a `#` link, `?feedback`, or when coming from the site itself. Nothing is stored (the privacy text says the feedback notes are the only storage). It also creates the canvas (`window.asciiCanvas`), because without a graphics chip there is no intro and that must be known before the page is covered.
-- `ascii-bg.js` runs it: pass 2 is replaced by `zoomSrc`, a camera over the same characters with big glyph drawings. `aimIntro()` turns the great ring so that the name lies on it.
-- The page is complete underneath the whole time, so the paint metrics don't change. `uncover()` swaps `intro` for `intro-done` shortly before the end and the text comes in.
-- **The page must never stay covered**: CSS lifts the cover after 2.5 s if the engine never started, a timer ends a stuck intro after 5 s, and leaving the hero ends it too. Keep all three.
+The first version typed the name in a second, monospaced font, zoomed out of huge characters and faded the real headline in afterwards. The owner's verdict: not clean, doesn't sync. So: **never a second copy of the name, a second typeface or a second clock.**
+
+- The inline script in the `index.html` head decides: not with reduced motion, on reload, back, a `#` link, `?feedback`, or when coming from the site itself. Nothing is stored (the privacy text says the feedback notes are the only storage). It also creates the canvas (`window.asciiCanvas`), because without a graphics chip there is no intro and that must be known before the first paint.
+- `startIntro()` in `ascii-bg.js` waits for Space Grotesk, then builds everything out of Web Animations. `MOVE` is the headline's; `render()` reads that animation's progress and puts the ring, the horizon and the dimmed areas through the same movement (`through()`). The ring starts building with the move and closes when the name lands.
+- The rising letters are drawn with CSS (`data-letter`) in `.hero__letters`, at the measured place of each real letter, and removed at the end. The `<h1>` behind them is painted in the page's color, so the browser counts it as the largest content from the start.
+- `intro:done` tells `hero-text.js` that it may build its tiles. No animation may stay on the nav afterwards: a transform there would trap its phone menu.
+- **The page must never stay empty**: CSS shows everything after 2.5 s if the engine never started, a timer ends a stuck intro after 5 s, and leaving the hero ends it too. Keep all three.
 
 ## Project accordions
 
@@ -133,7 +136,7 @@ The footer form (`#ring-form`, shown only where the ring runs) rebuilds the clos
 
 Desktop-class only; everyone else keeps the plain `<h1>`. It is redrawn at the exact position of every character, cut into 4px tiles, and drawn as WebGL points that each show their own piece of the text. With all tiles at home it's identical to normal type. The real text stays in the DOM, painted transparent via `.has-tiles`. The loop stops when tiles are home and the cursor is away.
 
-- The name doesn't animate in: the owner wants it readable from the first frame. The plain text shows until the tiles are built.
+- The tiles don't animate in: the plain text shows until they are built. After the intro they wait until it has landed (`intro:done`).
 - Wait for Space Grotesk by name (`document.fonts.load`, 2 s at most), or the tiles trace the fallback font.
 - The build runs directly off that promise, **not** in `requestAnimationFrame`, which never fires in occluded tabs.
 - **A rAF timestamp can be earlier than a `performance.now()` taken before it.** Clamp time steps at 0.

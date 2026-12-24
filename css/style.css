@@ -250,22 +250,23 @@ body.no-field .hero__glow { display: block; }
 @keyframes heroIn { from { opacity: 0; transform: translateY(1rem); } }
 
 /* ============ Intro ============
-   html.intro is set in the head, js/ascii-bg.js plays the scene on its canvas
-   in front of everything and takes the class away. The page is complete
-   underneath the whole time. Should the engine never start, the cover lifts
-   by itself. */
-.intro body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: var(--bg);
-}
-.intro #ascii-bg { z-index: 201; }
-.intro:not(.intro-runs) body::before, .intro:not(.intro-runs) #ascii-bg { animation: introOver 0s 2.5s forwards; }
-@keyframes introOver { to { z-index: -1; } }
-.intro :is(.hero__kicker, .hero__foot, .nav) { animation: none; }
-.intro-done .hero__name { animation: heroIn 0.8s var(--ease-out) backwards; }
+   html.intro is set in the head: the page starts empty, js/ascii-bg.js
+   (.intro-runs) brings the headline up letter by letter and moves it to its
+   place with the ring. Should the engine never start, everything simply shows
+   after 2.5 s. */
+.intro :is(.hero__kicker, .hero__foot, .nav) { animation: unseen 0s 2.5s backwards; }
+.intro .hero__name { animation: unwritten 0s 2.5s backwards; }
+@keyframes unseen { from { opacity: 0; } }
+@keyframes unwritten { from { color: var(--bg); } }
+.intro-runs :is(.hero__kicker, .hero__foot, .nav) { animation: none; opacity: 0; }
+/* Painted, but in the color of the page and right behind the letters: for the
+   browser the largest text is there from the start */
+.intro-runs .hero__name { animation: none; color: var(--bg); transform-origin: 0 0; }
+.intro-done :is(.hero__kicker, .hero__foot, .nav) { animation: none; }
+/* Clipped just below the tail of the y, like the section titles */
+.hero__letters { position: absolute; inset: 0; color: #fff; clip-path: inset(-0.2em -0.2em -0.2em); }
+.hero__letters > span { position: absolute; top: 0; }
+.hero__letters > span::before { content: attr(data-letter); display: inline-block; }
 
 @media (max-width: 760px), (max-width: 960px) and (orientation: portrait) {
   .hero__name { font-size: min(17vw, 10rem); }

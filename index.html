@@ -38,7 +38,7 @@
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
         "primaryImageOfPage": "https://ayaankhan.dev/Ayaan_Portrait.webp",
-        "dateModified": "2026-12-24T00:40:00+01:00"
+        "dateModified": "2026-12-24T00:45:00+01:00"
       },
       {
         "@type": "Person",
@@ -94,7 +94,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=86d93df1">
+  <link rel="stylesheet" href="css/style.css?v=4d1c26ca">
   <!-- Same gates as the scripts, set before first paint. fx: the full desktop
        version. fx-lite: phones and tablets. Neither: reduced motion. -->
   <script>
@@ -107,8 +107,8 @@
       const visit = performance.getEntriesByType("navigation")[0];
       if (visit && visit.type === "navigate" && !location.hash && !/[?&]feedback/.test(location.search) &&
           !document.referrer.startsWith(location.origin + "/")) {
-        // It needs a graphics chip, and that has to be known before the page
-        // is covered. The engine goes on with this canvas.
+        // It needs a graphics chip, and that has to be known before the first
+        // paint. The engine goes on with this canvas.
         window.asciiCanvas = document.createElement("canvas");
         if (asciiCanvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, stencil: false,
           powerPreference: "low-power", failIfMajorPerformanceCaveat: true })) page.classList.add("intro");
@@ -499,11 +499,11 @@
   <!-- GSAP + ScrollTrigger and Lenis (smooth scrolling), pinned and integrity-checked (SRI). Bumping a
        version means recomputing its hash from the new file:
        openssl dgst -sha384 -binary gsap.min.js | openssl base64 -A -->
-  <script defer src="js/ascii-bg.js?v=0e02c75c"></script>
+  <script defer src="js/ascii-bg.js?v=c8eda7ad"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" integrity="sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js" integrity="sha384-Z3REaz79l2IaAZqJsSABtTbhjgOUYyV3p90XNnAPCSHg3EMTz1fouunq9WZRtj3d" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/lenis@1.3.32/dist/lenis.min.js" integrity="sha384-RQrdVij4tV17GVCNldm7ZbzebBRU7iihAQXwoA4F85FcNnzI8ONL7CQz4U/GWj1D" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-  <script defer src="js/hero-text.js?v=3ee8eb43"></script>
+  <script defer src="js/hero-text.js?v=05cb1626"></script>
   <script defer src="js/decode.js?v=a5691303"></script>
   <script defer src="js/postcard.js?v=ff64605a"></script>
   <script defer src="js/contact.js?v=092c6e9b"></script>

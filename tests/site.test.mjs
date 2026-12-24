@@ -194,16 +194,25 @@ test('every ASCII pose belongs to an element on the page', () => {
   for (const id of ids.filter((i) => !['strand', 'mark', 'gather'].includes(i))) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
 });
 
-test('the intro cannot leave the page covered', () => {
+test('the intro cannot leave the page empty', () => {
   const css = read('css/style.css'), engine = read('js/ascii-bg.js');
-  assert.match(css, /\.intro:not\(\.intro-runs\) body::before[^{]*\{ animation: introOver 0s 2\.5s forwards; \}/, 'the cover lifts by itself');
-  assert.match(engine, /else endIntro\(\);\s*\}, 5000\);/, 'a stuck intro is ended');
+  for (const [part, name] of [[':is(.hero__kicker, .hero__foot, .nav)', 'unseen'], ['.hero__name', 'unwritten']]) {
+    assert.ok(css.includes(`.intro ${part} { animation: ${name} 0s 2.5s backwards; }`), `${part} shows by itself if the engine never starts`);
+  }
+  assert.match(engine, /setTimeout\(\(\) => endIntro\(\), 5000\)/, 'a stuck intro is ended');
   assert.match(engine, /if \(next !== hero\) endIntro\(\);/, 'leaving the hero ends it');
   // It waits for nothing but the page itself
   assert.ok(html.indexOf('js/ascii-bg.js') < html.indexOf('gsap.min.js'), 'ascii-bg.js comes before the CDN scripts');
-  // The name is written with the glyphs the engine has
-  const [, ramp] = engine.match(/const RAMP = "([^"]+)"/), [, title] = engine.match(/const TITLE = "([^"]+)"/);
-  for (const letter of title) assert.ok(ramp.includes(letter), `"${letter}" is not in RAMP`);
+});
+
+test('the intro moves the real headline and nothing else', () => {
+  const engine = read('js/ascii-bg.js');
+  // startIntro() takes the first text node apart letter by letter
+  assert.match(html, /<h1 class="hero__name" data-quiet>Ayaan Khan<\/h1>/);
+  assert.match(engine, /hero\.querySelector\("\.hero__name"\)/);
+  // One clock: the picture reads its progress from the headline's animation
+  assert.match(engine, /through\(intro\.move\.effect\.getComputedTiming\(\)\.progress/);
+  assert.match(read('js/hero-text.js'), /addEventListener\("intro:done"/, 'the tiles wait until the headline has landed');
 });
 
 test('the ring pictures for devices without a graphics chip exist', () => {
