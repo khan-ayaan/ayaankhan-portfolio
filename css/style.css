@@ -559,6 +559,22 @@ button.btn:disabled { cursor: progress; }
   .project--small .project__chevron { grid-area: 1 / 2; width: 1.75rem; height: 1.75rem; font-size: 0.85rem; }
 }
 
+/* Where the ASCII ring runs behind the page, it turns into each project (FORMS
+   in js/ascii-bg.js). That needs room under the text: one project per screen,
+   the shot in the middle. min-height is also how the engine knows. */
+@media (min-width: 861px) {
+  .fx body:not(.no-field) .project[data-form]:not(.project--small) {
+    --high: min(96svh, 60rem, 62vw);
+    --shot: calc((min(100vw - 2 * var(--gutter), 116rem) - clamp(1.75rem, 4vw, 4.5rem)) * 7 / 12 * 9 / 16);
+    min-height: var(--high);
+    padding-top: max(3rem, (var(--high) - var(--shot)) / 2);
+  }
+  /* The shape passes behind these labels: a softer edge */
+  .fx body:not(.no-field) .project[data-form] .project__head > div { box-shadow: 0 0 1.75rem 1rem var(--bg); }
+  /* The notch hangs above the small ones */
+  .fx body:not(.no-field) .project--small { padding-top: clamp(9rem, 11.5vw, 13rem); }
+}
+
 /* The last small one leads to GitHub instead of opening */
 .project--more .project__thumb { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; background: var(--bg-soft); }
 .project--more .project__thumb img { width: 26%; height: auto; filter: invert(1); }

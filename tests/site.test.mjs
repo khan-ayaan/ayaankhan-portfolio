@@ -194,6 +194,20 @@ test('every ASCII pose belongs to an element on the page', () => {
   for (const id of ids.filter((i) => !['strand', 'mark', 'gather'].includes(i))) assert.match(html, new RegExp(`id="${id}"`), `pose "${id}" has no element`);
 });
 
+test('the ring has a shape for every project that asks for one', () => {
+  const engine = read('js/ascii-bg.js');
+  const asked = [...html.matchAll(/<article class="project[^"]*" data-form="(\w+)"/g)].map((m) => m[1]);
+  const stages = [...engine.match(/const STAGES = \{([\s\S]*?)\n  \};/)[1].matchAll(/^    (\w+):/gm)].map((m) => m[1]);
+  assert.ok(asked.length >= 4);
+  assert.deepEqual(asked, stages, 'data-form in index.html and STAGES in ascii-bg.js, in the order of the page');
+  // The order in which the shader gets them
+  assert.deepEqual(JSON.parse(engine.match(/const MADE = (\[.*?\]);/)[1]), stages);
+  const forms = engine.match(/const FORMS = \{([\s\S]*?)\n  \};/)[1];
+  for (const form of stages) assert.match(forms, new RegExp(`^    ${form}\\(t, leanX, leanY\\) \\{`, 'm'), `no form "${form}"`);
+  // The big cards get their room only where the ring runs, and the engine reads it from there
+  assert.match(read('css/style.css'), /\.fx body:not\(\.no-field\) \.project\[data-form\]:not\(\.project--small\) \{[^}]*min-height/);
+});
+
 test('the intro cannot leave the page empty', () => {
   const css = read('css/style.css'), engine = read('js/ascii-bg.js');
   for (const [part, name] of [[':is(.hero__kicker, .hero__foot, .nav)', 'unseen'], ['.hero__name', 'unwritten']]) {
