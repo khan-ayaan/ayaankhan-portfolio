@@ -157,7 +157,12 @@
     uniform vec3  uUnroll;           // rings opened into lines 0..1, drift, logo 0..1
     uniform vec3  uShift[RINGS];
     uniform vec4  uWide;             // half width of each ring's band
-    uniform vec4  uCore;             // the core: ends of a segment (x only), y, radius
+    uniform vec4  uForm[RINGS];      // each ring's outline: a box (half x, half z), its corner radius, how far it is filled inwards
+    uniform vec4  uCore;             // the core: one end of a segment, radius
+    uniform vec3  uCoreEnd;          // the other end
+    uniform vec4  uMade[RINGS];      // what each ring has become: barbell, slides, trio, notch
+    uniform float uBead;             // size of the beads riding on the rings, 0..1
+    uniform float uBound;            // radius of a sphere around all of it
     uniform vec4  uBuild;            // how much of each ring stands, 0..1
     uniform vec2  uSwarm;            // characters flying in: strength, target
     uniform float uDune;             // horizon height in px, 0 = no dunes
@@ -192,25 +197,30 @@
     /* ---- Armillary sphere ---- */
     const float RADIUS[4] = float[4](1.00, 0.79, 0.585, 0.385);
 
-    float band(vec3 p, float r, float w) {
-      vec2 d = abs(vec2(length(p.xz) - r, p.y)) - vec2(0.018, w);
+    // A band along a rounded rectangle. Without the rectangle it is a ring;
+    // filled to the middle it is a plate, a slide or a pill.
+    float band(vec3 p, vec4 form, float w) {
+      vec2 e = abs(p.xz) - form.xy;
+      float out2d = length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - form.z;
+      vec2 d = vec2(max(out2d - 0.018, -out2d - form.w), abs(p.y) - w);
       return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - 0.006;
     }
     // Distance to the nearest part; id 0..3 = ring, 9 = core
     float scene(vec3 p, out float id) {
-      vec3 c = p - vec3(clamp(p.x, uCore.x, uCore.y), uCore.z, 0.0);
-      float d = length(c) - uCore.w;
+      vec3 bar = uCoreEnd - uCore.xyz, c = p - uCore.xyz;
+      float d = length(c - bar * clamp(dot(c, bar) / max(dot(bar, bar), 1e-6), 0.0, 1.0)) - uCore.w;
       id = 9.0;
       // Opening a ring: its radius grows while its length stays the same, so
       // it straightens out around the bead
       float bend = max(1.0 - uUnroll.x, 0.02);
       for (int i = 0; i < RINGS; i++) {
         vec3 q = uRing[i] * (p - uShift[i]);
-        float wide = RADIUS[i] / bend;
-        q.x += wide - RADIUS[i];
-        float b = band(q, wide, uWide[i]);
+        vec4 form = uForm[i];
+        float wide = form.z / bend;
+        q.x += wide - form.z;
+        float b = band(q, vec4(form.xy, wide, form.w), uWide[i]);
         // One bead rides on each ring, so its spin is visible
-        if (uUnroll.z < 0.5) b = min(b, length(q - vec3(wide, 0.0, 0.0)) - uWide[i] * 1.25 * (1.0 - 2.0 * uUnroll.z));
+        if (uBead > 0.0) b = min(b, length(q - vec3(wide, 0.0, 0.0)) - uWide[i] * 1.25 * uBead);
         // Under construction: only the arc that already stands, growing both
         // ways from the bead. Outside it, the distance to the arc's end.
         if (uBuild[i] * bend < 1.0) {
@@ -224,10 +234,34 @@
       return d;
     }
     vec3 normalAt(vec3 p) {
-      vec2 e = vec2(0.004, -0.004);
+      // Four samples around p. A loop the compiler cannot unroll (its start looks
+      // like a variable), or it would copy scene() four times: that alone cost
+      // a first visit half a second
+      vec3 n = vec3(0.0);
       float k;
-      return normalize(e.xyy * scene(p + e.xyy, k) + e.yyx * scene(p + e.yyx, k) +
-                       e.yxy * scene(p + e.yxy, k) + e.xxx * scene(p + e.xxx, k));
+      for (int i = min(int(uTime), 0); i < 4; i++) {
+        vec3 e = 2.0 * vec3(((i + 3) >> 1) & 1, (i >> 1) & 1, i & 1) - 1.0;
+        n += e * scene(p + 0.004 * e, k);
+      }
+      return normalize(n);
+    }
+
+    // What is on slide k. u runs -1..1 across it, v -1..1 up it.
+    float slide(float u, float v, float k) {
+      if (k < 0.5) {                                          // a title and three points
+        if (v > 0.30) return step(v, 0.66) * step(-0.78, u) * step(u, 0.25);
+        float row = (0.12 - v) / 0.30;
+        return step(0.0, row) * step(row, 2.99) * step(fract(row), 0.48) * step(-0.78, u) * step(u, 0.72 - 0.34 * mod(floor(row), 2.0));
+      }
+      if (k < 1.5) {                                          // a chart
+        float col = (u + 0.78) / 0.32;
+        return step(0.0, col) * step(col, 4.99) * step(fract(col), 0.62) * step(-0.68, v) * step(v, -0.40 + 0.24 * floor(col) - 0.30 * step(2.5, col) * step(col, 3.0));
+      }
+      if (k < 2.5) {                                          // a picture: sun and mountains
+        float land = max(0.35 - abs(u + 0.25) * 1.5, 0.02 - abs(u - 0.42) * 1.4);
+        return max(step(v, land) * step(-0.74, v) * 0.6, step(length(vec2((u - 0.52) * 1.75, v - 0.42)), 0.24));
+      }
+      return step(abs(v - 0.10), 0.20) * step(abs(u), 0.62) + step(abs(v + 0.36), 0.07) * step(abs(u), 0.34);   // a closing word
     }
 
     // Brightness of the object along this cell's ray, or -1 for a miss
@@ -235,8 +269,7 @@
       vec3 ro = vec3(0.0, uCam.z, uCam.x);
       vec3 rd = normalize(vec3(uv / uCam.y, -1.0));
       float b = dot(ro, rd);
-      float bound = mix(1.15, 3.5, uUnroll.x);    // bounding sphere
-      float disc = b * b - dot(ro, ro) + bound * bound;
+      float disc = b * b - dot(ro, ro) + uBound * uBound;
       if (disc < 0.0) return -1.0;
       disc = sqrt(disc);
       float t = max(-b - disc, 0.10), far = -b + disc, id = 0.0;
@@ -251,23 +284,28 @@
         t += d;
         if (t > far) return -1.0;
       }
-      if (id > 8.5) return 1.0;
-
       vec3 p = ro + rd * t;
       vec3 n = normalAt(p);
+      // The core glows by itself; as the bar of the barbell it is steel
+      if (id > 8.5) return mix(1.0, (0.30 + 0.75 * max(dot(n, uLight), 0.0)) * smoothstep(0.004, 0.05, graze), uMade[0].x);
+
       float key  = max(dot(n, uLight), 0.0);
       float spec = pow(max(dot(reflect(-uLight, n), -rd), 0.0), 14.0);
-      float core = max(dot(n, -normalize(p)), 0.0) * 1.1 / (1.0 + 5.0 * dot(p, p));
+      int k = int(id + 0.5);
+      vec4 is = uMade[k];
+      float made = min(is.x + is.y + is.w, 1.0);
+      float core = max(dot(n, -normalize(p)), 0.0) * 1.1 / (1.0 + 5.0 * dot(p, p)) * (1.0 - made);
       float rim  = pow(1.0 - abs(dot(n, rd)), 3.0);
       float lum  = 0.07 + 0.72 * key + 0.60 * spec + 1.2 * core + 0.20 * rim;
 
       // Graduation marks, like the degree scale on the real instrument
-      int k = int(id + 0.5);
       vec3 q = uRing[k] * (p - uShift[k]);
       float bend = max(1.0 - uUnroll.x, 0.02);
-      q.x += RADIUS[k] / bend - RADIUS[k];
+      vec4 form = uForm[k];
+      q.x += form.z / bend - form.z;
       float along = atan(q.z, q.x) / bend;        // -pi..pi along the band
       float arc = along + uUnroll.y;
+      float plain = lum;
       if (uObject.z * uCam.y / uCam.x < 330.0 && uCam.x > 1.5) {
         float mark = fract(arc * 5.7296);
         lum *= mix(1.0, 0.45, step(0.72, mark) * step(q.y, 0.0));
@@ -282,6 +320,32 @@
         lum *= mix(0.35, 1.0, step(0.13, joint.x) * step(0.10, joint.y));
         if (tone > 0.93) lum = max(lum, 0.85 * step(0.35, joint.x) * step(joint.x, 0.75));
       }
+      if (made > 0.0) {
+        float skin = plain;
+        bool face = abs(q.y) > uWide[k] - 0.012;          // a flat side, not the edge around it
+        vec2 half2d = form.xy + form.z + 0.018;
+        if (is.x > 0.5) {
+          // Weight plates: a raised rim, a sunk ring with three grips, a hub
+          float rho = length(q.xz) / half2d.x;
+          if (face) {
+            float grip = step(abs(fract(along * 0.4775) - 0.5), 0.22);
+            skin = plain * (rho > 0.84 ? 1.35 : rho > 0.32 ? 0.72 : 1.25);
+            if (rho > 0.48 && rho < 0.70) skin *= mix(1.0, 0.14, grip);
+          } else skin = (plain * 0.8 + 0.30) * (0.60 + 0.40 * step(0.5, fract(along * 7.0)));
+        } else if (face) {
+          // Slides and the notch are screens: dark glass, bright edge
+          vec2 at2d = q.xz / half2d;
+          vec2 e = abs(q.xz) - form.xy;
+          float edge = form.z + 0.018 - length(max(e, 0.0)) - min(max(e.x, e.y), 0.0);
+          float lit = 1.0;
+          if (is.y > 0.5) lit = 0.92 * slide(at2d.x, -at2d.y, float(k));
+          else if (k == 0) lit = 0.85 * step(-0.68, at2d.x) * step(abs(-at2d.y - 0.25), 0.13) * step(at2d.x, -0.12)
+                               + 0.45 * step(-0.68, at2d.x) * step(abs(-at2d.y + 0.27), 0.13) * step(at2d.x, -0.34);
+          skin = max(0.13 + 0.10 * key, lit);
+          if (is.y > 0.5 || k == 0) skin = max(skin, 0.75 * step(edge, 0.030));
+        } else skin = 0.62 + 0.5 * key;
+        lum = mix(lum, skin, made);
+      }
       // The end that is being built right now glows white
       if (uBuild[k] < 1.0 && uUnroll.z < 1.0) {
         float gap = 3.1416 * uBuild[k] - abs(along);
@@ -291,7 +355,7 @@
 
       // Far side falls into the dark, and whatever passes behind a nearer
       // ring gets a dark edge, so the crossings read clearly
-      return lum * mix(0.16, 1.0, smoothstep(-0.9, 0.7, p.z)) * smoothstep(0.004, 0.05, graze);
+      return lum * mix(mix(0.16, 0.42, made), 1.0, smoothstep(-0.9, 0.7, p.z)) * smoothstep(0.004, 0.05, graze);
     }
 
     /* ---- Dunes ---- */
@@ -400,7 +464,7 @@
         lum = max(body * uGlow, 0.04) * hush;
         dir = 0.0;
       } else {
-        float halo = 0.34 * exp(-r * 6.5) * uGlow * hush * (1.0 - uUnroll.x);
+        float halo = 0.34 * exp(-r * 6.5) * uGlow * hush * (1.0 - uUnroll.x) * (1.0 - min(uMade[0].x + uMade[0].y + uMade[0].w, 1.0));
         if (halo > land) { lum = halo; dir = 0.0; }
       }
       if (sand >= 0.0) { lum = max(sand * hush, land * 0.5); dir = sandDir; }
@@ -519,7 +583,7 @@
   let field, glyphs;
   try {
     field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uCore", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
+      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uForm", "uCore", "uCoreEnd", "uMade", "uBead", "uBound", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
     glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
   } catch (err) { giveUp(err); return; }
 
@@ -651,19 +715,37 @@
      The journey: it is built, you fly into it and read About from inside, it
      folds flat and opens into a line for the timeline, forms the AK mark
      after Contact, and is rebuilt around you as the great ring.
-     strand, mark and gather are waypoints between sections, see measure(). */
+     strand, mark and gather are waypoints between sections, see measure().
+
+     In between, at Projects, the same rings become the projects themselves:
+     see FORMS and STAGES. The pose below is the title's: the barbell, big. */
   const POSES = {
     top:      { x: 0.56, y: 0.40, r: 0.60, glow: 1.35, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.5,  lens: 2.5, rise: 0,     build: 1, dune: 0.38, unroll: 0, turn: 0, logo: 0 },
     about:    { x: 0.66, y: 0.50, r: 0.60, glow: 0.55, align: 0.1,  pitch: 0.30, terrain: 0.7,  cam: 0.15, lens: 2.0, rise: -0.24, build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     timeline: { x: 0.80, y: 0.52, r: 0.62, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     strand:   { x: 0.62, y: 0.50, r: 0.66, glow: 0.95, align: 1,    pitch: 1.57, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
-    projects: { x: 0.50, y: 1.30, r: 0.60, glow: 0.0,  align: 1,    pitch: 1.20, terrain: 0.6,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
+    projects: { x: 0.76, y: 0.46, r: 0.50, glow: 1.1,  align: 1,    pitch: 1.57, terrain: 0.6,  cam: 3.0,  lens: 3.0, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0.75, logo: 0, gym: 1 },
     skills:   { x: 0.94, y: 0.34, r: 0.46, glow: 0.55, align: 0.4,  pitch: 0.60, terrain: 0.8,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     contact:  { x: 0.50, y: 0.50, r: 0.44, glow: 0.2,  align: 1,    pitch: 1.57, terrain: 0.7,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
     mark:     { x: 0.50, y: 0.50, r: 0.50, glow: 1.7,  align: 1,    pitch: 1.57, terrain: 0.4,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0, logo: 1 },
     gather:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.0,  align: 0,    pitch: 0.34, terrain: 0.3,  cam: 1.1,  lens: 2.0, rise: -0.20, build: 0.6, dune: 0, unroll: 0, turn: 0, logo: 0 },
     finale:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.45, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.3,  lens: 2.3, rise: 0,     build: 1, dune: 0.2, unroll: 0, turn: 0, logo: 0 },
   };
+  // Narrow windows have no room beside the cards: there it hides, as on phones
+  const HIDDEN = { ...POSES.projects, x: 0.50, y: 1.30, r: 0.60, glow: 0, gym: 0 };
+  // What stands next to each card, by its data-form. x and y are shares of the
+  // free space there, r is a share of what would fill it.
+  const STAGES = {
+    gym:    { ...POSES.projects, x: 0.45, y: 0.46, r: 0.92 },
+    slides: { ...POSES.projects, x: 0.46, y: 0.50, r: 0.90, cam: 4.6, lens: 4.6, gym: 0, slides: 1 },
+    trio:   { ...POSES.projects, x: 0.47, y: 0.50, r: 0.68, cam: 4.6, lens: 4.6, gym: 0, trio: 1 },
+    notch:  { ...POSES.projects, x: 0.50, y: 0.54, r: 1.00, cam: 4.6, lens: 4.6, gym: 0, notch: 1 },
+  };
+  // Every pose has every number, so any two of them can be blended. ride: how
+  // much it scrolls along with the page, page: where it stands there (px).
+  [...Object.values(POSES), HIDDEN, ...Object.values(STAGES)].forEach((pose) => {
+    for (const k of ["gym", "slides", "trio", "notch", "ride", "page"]) pose[k] ??= 0;
+  });
   // The great ring rises out of the dunes like an arch: its top touches the
   // top of the screen, its lower half is buried. On tall screens the sides
   // run off the edges. The horizon sits just above the text, so the text
@@ -717,6 +799,7 @@
           { at: at(2.65), pose: POSES.gather }, { at: maxScroll - 40, pose });
         return;
       }
+      if (id === "projects") { keys.push(...stages(r.top + y)); return; }
       // The timeline opens the rings while you read down it
       keys.push({ at: start, pose }, { at: Math.max(end, start + 1), pose: id === "timeline" ? POSES.strand : pose });
     });
@@ -731,6 +814,32 @@
     drawWord();
   }
 
+  // Projects: the title's pose, then one for every card with a data-form. It
+  // stands in the free space under the card's text and scrolls with it, then
+  // travels to the next card while it changes shape.
+  function stages(top) {
+    const cards = [...document.querySelectorAll(".project[data-form]")];
+    const boxes = cards.map((card) => card.getBoundingClientRect()), y = window.scrollY;
+    const room = (i) => parseFloat(getComputedStyle(cards[i]).minHeight) || 0;
+    if (!room(0)) return [{ at: top - viewH * 0.25, pose: HIDDEN }, { at: boxes[boxes.length - 1].bottom + y - viewH * 0.5, pose: HIDDEN }];
+    const out = [{ at: top - viewH * 0.25, pose: POSES.projects }, { at: top + viewH * 0.12, pose: POSES.projects }];
+    cards.forEach((card, i) => {
+      const { x, y: down, r, ...stage } = STAGES[card.dataset.form], box = boxes[i];
+      const top = box.top + y, high = room(i) || box.height;
+      // Beside a big card it has the space under the text; the notch has the
+      // space above the small ones, like at the top of a screen
+      const text = card.querySelector(".project__head").getBoundingClientRect();
+      const beside = !!room(i), left = beside ? text.left : 0;
+      const from = beside ? text.bottom + y : top;
+      const free = (beside ? top + high : card.querySelector(".project__thumb").getBoundingClientRect().top + y) - from;
+      const fill = beside ? Math.min((viewW - left) / 2, free * 0.72) : Math.min(viewW * 0.24, free * 1.75);
+      const pose = { ...stage, x: (left + (viewW - left) * x) / viewW, y: 0, ride: 1, page: from + free * down, r: fill * r / viewH };
+      const middle = top + high / 2 - viewH / 2;
+      out.push({ at: middle - viewH * 0.16, pose, card: beside ? card : null }, { at: middle + viewH * 0.16, pose, card: beside ? card : null });
+    });
+    return out;
+  }
+
   const smooth = (t) => t * t * (3 - 2 * t);
   function poseAt(y) {
     if (!roams) return hosted;
@@ -741,6 +850,10 @@
     const t = b.at > a.at ? smooth(Math.min(Math.max((y - a.at) / (b.at - a.at), 0), 1)) : 0;
     const out = {};
     for (const k in a.pose) out[k] = a.pose[k] + (b.pose[k] - a.pose[k]) * t;
+    const mix = (of) => of(a) + (of(b) - of(a)) * t;
+    out.y = mix(({ pose }) => pose.y + pose.ride * (pose.page - y) / viewH);
+    // An open card's text takes the place of its shape
+    out.glow = mix(({ pose, card }) => (card?.classList.contains("is-open") ? 0 : pose.glow));
     return out;
   }
 
@@ -772,6 +885,9 @@
   const spun = TILT.map((_, i) => i * 1.9);     // each ring's own rotation
   const shiftData = new Float32Array(3 * RINGS);
   const wideData = new Float32Array(RINGS);
+  const formData = new Float32Array(4 * RINGS);
+  const madeData = new Float32Array(4 * RINGS);
+  const coreData = new Float32Array(7);         // one end, radius, the other end
   let drift = 0;
 
   // The AK mark, in the coordinates of its 64x64 SVG in the nav: one stroke
@@ -787,11 +903,79 @@
       m: [0, dy, dx, 0, -dx, dy, 1, 0, 0],
       shift: [((x0 + x1) / 2 - 32) * MARK, (32 - (y0 + y1) / 2) * MARK, -RADII[i]],
       build: length / (2 * Math.PI * RADII[i]),
+      form: [0, 0, RADII[i], 0.018],
+      wide: 2.75 * MARK,
     };
   });
-  // Between two rotations: blend, then square the axes up again
-  function blend(a, b, k) {
-    const m = a.map((v, i) => v + (b[i] - v) * k);
+
+  /* What the four rings and the core turn into. Each part says how its ring
+     lies (m), where (shift), its outline (form: see band() in the shader) and
+     how thick it is (wide). A ring's own axis is y. Nothing is swapped for
+     something else: the same five pieces are always on screen. */
+  const FACING = rx(Math.PI / 2);               // the ring faces the visitor
+  const AXLE = rz(-Math.PI / 2);                // the ring sits on a bar along x
+  const at = (m, [x, y, z]) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+  const FORMS = {
+    logo: () => ({ parts: STROKES, core: [[-11.2 * MARK, -5 * MARK, 0], [-1 * MARK, -5 * MARK, 0], 2.6 * MARK], bead: -1 }),
+
+    // Escape the Gym: two plates a side on a bar, rolling back and forth
+    gym(t, leanX, leanY) {
+      const w = mul(rx(0.16 + leanY), mul(ry(-0.66 + 0.12 * Math.sin(t * 0.5) + leanX), rz(0.03 * Math.sin(t * 0.8))));
+      const plates = [[-0.62, 0.48, 0.060], [0.62, 0.48, 0.060], [-0.77, 0.36, 0.045], [0.77, 0.36, 0.045]];
+      return {
+        parts: plates.map(([x, r, wide]) => ({
+          m: mul(w, mul(AXLE, ry(1.4 * Math.sin(t * 0.5)))), shift: at(w, [x, 0, 0]), form: [0, 0, r - 0.018, 1], wide,
+        })),
+        core: [at(w, [-1.02, 0, 0]), at(w, [1.02, 0, 0]), 0.036],
+      };
+    },
+
+    // Oratis: a deck of slides. Every few seconds the front one goes to the back.
+    slides(t, leanX, leanY) {
+      const w = mul(rx(0.16 + leanY), ry(-0.42 + 0.08 * Math.sin(t * 0.4) + leanX));
+      const turn = t / 3.2, turned = Math.floor(turn) + smooth(Math.min(Math.max((turn % 1) * 2.4 - 1.4, 0), 1));
+      return {
+        parts: RADII.map((_, i) => {
+          let place = (((i - turned) % 4) + 4) % 4, lift = 0;       // 0 = front, 3 = back
+          if (place > 3) { lift = Math.sin((4 - place) * Math.PI); place = (4 - place) * 3; }
+          return { m: mul(w, FACING), shift: at(w, [-0.16 + place * 0.10, -0.12 + place * 0.10 + 0.95 * lift, 0.40 - place * 0.26]), form: [0.70, 0.38, 0.012, 1], wide: 0.012 };
+        }),
+        core: [at(w, [0, 0, 0]), at(w, [0, 0, 0]), 0.01],
+      };
+    },
+
+    // Trio: three rings, each linked with the other two, around the one job
+    trio(t, leanX, leanY) {
+      const w = mul(rx(0.20 * Math.sin(t * 0.31) + leanY), mul(ry(0.30 * Math.sin(t * 0.37) + leanX), rz(Math.PI / 2 + t * 0.07)));
+      return {
+        parts: RADII.map((_, i) => {
+          if (i === 3) return { m: w, shift: [0, 0, 0], form: [0, 0, 0.03, 0.018], wide: 0.02 };      // inside the core
+          const turn = rz(i * Math.PI * 2 / 3);
+          return { m: mul(w, mul(turn, mul(rx(0.62), mul(FACING, ry(t * 0.8 + i * 2.1))))), shift: at(w, at(turn, [0.36, 0, 0])), form: [0, 0, 0.62, 0.085], wide: 0.030 };
+        }),
+        core: [[0, 0, 0], [0, 0, 0], 0.095],
+        bead: 2.6,
+      };
+    },
+
+    // Holm: a notch at the top of the screen, playing a song
+    notch(t, leanX, leanY) {
+      const w = mul(rx(0.10 + leanY * 0.6), ry(0.05 * Math.sin(t * 0.5) + leanX * 0.6));
+      const bars = [0.62, 0.72, 0.82].map((x, i) => ({
+        m: mul(w, FACING), shift: at(w, [x, 0, 0.07]), wide: 0.03,
+        form: [0, 0.02 + 0.075 * Math.abs(Math.sin(t * (2.3 + i * 0.7) + i * 1.9)), 0.012, 1],
+      }));
+      return {
+        parts: [{ m: mul(w, FACING), shift: [0, 0, 0], form: [0.80, 0, 0.18, 1], wide: 0.05 }, ...bars],
+        core: [at(w, [-0.80, 0, 0.07]), at(w, [-0.80, 0, 0.07]), 0.095],
+      };
+    },
+  };
+
+  const MADE = ["gym", "slides", "trio", "notch"];      // their order in uMade
+
+  // Square the axes of a blended rotation up again
+  function squared(m) {
     const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l); };
     const z = unit([m[2], m[5], m[8]]);
     const dot = m[0] * z[0] + m[3] * z[1] + m[6] * z[2];
@@ -800,23 +984,60 @@
     return [x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]];
   }
 
+  let ring = 1;                   // how much of it is still the ring itself
+  let bead = 1;
   function orient(t, dt, pose, leanX, leanY) {
     // Strands glide along themselves instead of spinning
     drift = (drift + dt * 0.12 * pose.unroll) % (2 * Math.PI);
-    const settle = 1 - Math.exp(-dt * 9 * pose.unroll);
+    const forms = Object.keys(FORMS).filter((k) => pose[k] > 0.001).map((k) => ({ name: k, weight: pose[k], ...FORMS[k](t, leanX, leanY) }));
+    ring = Math.max(0, 1 - forms.reduce((sum, f) => sum + f.weight, 0));
+    const still = Math.max(pose.unroll, 1 - ring);              // no spinning while it is something else
+    const settle = 1 - Math.exp(-dt * 9 * still);
     const whole = mul(mul(ry(pose.turn), rx(pose.pitch + leanY)), mul(ry(leanX + 0.30 * Math.sin(t * 0.13) * (1 - pose.align)), rz(0.18 * (1 - pose.align))));
+    madeData.fill(0);
     TILT.forEach((r, i) => {
       const loose = 1 - pose.align;
-      spun[i] += dt * r.spin * (1 - pose.unroll);
+      spun[i] += dt * r.spin * (1 - still);
       spun[i] += (Math.round(spun[i] / (2 * Math.PI)) * 2 * Math.PI - spun[i]) * settle;
       let m = mul(whole, mul(rx((r.x + Math.sin(t * r.pace + i) * r.swing) * loose),
         mul(rz((r.z + Math.cos(t * r.pace * 0.8 + i * 2) * r.swing) * loose), ry(spun[i]))));
-      if (pose.logo > 0) m = blend(m, STROKES[i].m, pose.logo);
-      for (let k = 0; k < 3; k++) shiftData[i * 3 + k] = STROKES[i].shift[k] * pose.logo;
-      wideData[i] = WIDTHS[i] + (2.75 * MARK - WIDTHS[i]) * pose.logo;
+      const form = [0, 0, RADII[i], 0.018], shift = [0, 0, 0];
+      let wide = WIDTHS[i];
+      if (forms.length) {
+        // The weighted average of the ring and everything it is turning into.
+        // One piece sets off after the other, so you can watch them move; only
+        // the mark is drawn by all of them at once.
+        const later = (share) => (pose.logo > 0.001 ? share : smooth(Math.min(Math.max(share * 1.75 - i * 0.25, 0), 1)));
+        let left = forms.reduce((sum, f) => sum + f.weight, 0), gone = later(left);
+        const mine = 1 - gone;
+        forms.forEach((f) => {
+          left -= f.weight;
+          f.share = gone - (gone = later(left));
+          const kind = MADE.indexOf(f.name);
+          if (kind >= 0) madeData[i * 4 + kind] = f.share;
+        });
+        const all = (own, of) => own.map((v, k) => v * mine + forms.reduce((sum, f) => sum + of(f.parts[i])[k] * f.share, 0));
+        m = squared(all(m, (p) => p.m));
+        shift.splice(0, 3, ...all(shift, (p) => p.shift));
+        form.splice(0, 4, ...all(form, (p) => p.form));
+        // A ring that is still open cannot be a plate yet: it closes, then fills
+        form[3] = 0.018 + (form[3] - 0.018) * (1 - pose.unroll) ** 6;
+        [wide] = all([wide], (p) => [p.wide]);
+      }
+      shiftData.set(shift, i * 3);
+      formData.set(form, i * 4);
+      wideData[i] = wide;
       // GLSL wants columns, and we want world -> ring (the transpose), so
       // the row-major local -> world matrix goes up exactly as it is.
       ringData.set(m, i * 9);
+    });
+    // The core: a ball in the middle, or a bar from one end to the other
+    coreData.fill(0);
+    coreData[3] = 0.095 * (1 - pose.unroll) * ring;
+    bead = ring;
+    forms.forEach(({ core: [a, b, r], weight, bead: rides = 0 }) => {
+      [...a, r, ...b].forEach((v, k) => { coreData[k] += v * weight; });
+      bead += rides * weight;
     });
   }
 
@@ -959,7 +1180,7 @@
 
   /* ---------------- Frame ---------------- */
   let time = 0, reveal = 0, front = 0;
-  let current = null;
+  let current = null, lastY = 0;
   let buildClock = 0;             // 0..1 over CONSTRUCTION seconds after loading
   const buildData = new Float32Array(RINGS);
   const quietData = new Float32Array(4 * QUIET);
@@ -970,6 +1191,10 @@
     time += dt;
     const want = poseAt(y);
     if (!current) current = { ...want };
+    // What stands next to a card moves with the page, without the easing below
+    // (a jump across the page would throw it off the screen)
+    if (Math.abs(y - lastY) < viewH * 0.6) current.y -= current.ride * (y - lastY) / viewH;
+    lastY = y;
     const ease = 1 - Math.exp(-dt / 0.28);
     for (const k in want) current[k] += (want[k] - current[k]) * ease;
 
@@ -1015,7 +1240,8 @@
     orient(time, dt, current, pointer.leanX, pointer.leanY);
 
     // The key light sits up left and leans towards the cursor
-    let lx = -0.45 + pointer.leanX * 5, ly = 0.75 - pointer.leanY * 6, lz = 0.85;
+    // (the barbell's plates face the other way, so there it comes from the right)
+    let lx = -0.45 + 0.9 * current.gym + pointer.leanX * 5, ly = 0.75 - pointer.leanY * 6, lz = 0.85;
     const ll = Math.hypot(lx, ly, lz);
 
     let n = 0;
@@ -1053,9 +1279,12 @@
     gl.uniform3f(field.uUnroll, current.unroll, drift, current.logo);
     gl.uniform3fv(field.uShift, shiftData);
     gl.uniform4fv(field.uWide, wideData);
-    const bar = current.logo * MARK;            // the crossbar, x 20.8 to 31 at y 37
-    gl.uniform4f(field.uCore, -11.2 * bar, -1 * bar, -5 * bar,
-      0.095 * (1 - current.unroll) + 2.6 * MARK * current.logo);
+    gl.uniform4fv(field.uForm, formData);
+    gl.uniform4fv(field.uCore, coreData.subarray(0, 4));
+    gl.uniform3fv(field.uCoreEnd, coreData.subarray(4));
+    gl.uniform4fv(field.uMade, madeData);
+    gl.uniform1f(field.uBead, bead);
+    gl.uniform1f(field.uBound, Math.max(1.15 + 0.35 * (1 - ring), 1.15 + 2.35 * current.unroll));
     gl.uniform2f(field.uSwarm, swarm, 0.3 + 0.7 * built);
     gl.uniform1f(field.uDune, Math.max(0, current.dune * viewH));
     gl.uniform3f(field.uLight, lx / ll, ly / ll, lz / ll);
