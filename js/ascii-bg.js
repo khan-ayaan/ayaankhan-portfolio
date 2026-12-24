@@ -799,7 +799,7 @@
           { at: at(2.65), pose: POSES.gather }, { at: maxScroll - 40, pose });
         return;
       }
-      if (id === "projects") { keys.push(...stages(r.top + y)); return; }
+      if (id === "projects") { keys.push(...stages(el)); return; }
       // The timeline opens the rings while you read down it
       keys.push({ at: start, pose }, { at: Math.max(end, start + 1), pose: id === "timeline" ? POSES.strand : pose });
     });
@@ -816,13 +816,18 @@
 
   // Projects: the title's pose, then one for every card with a data-form. It
   // stands in the free space under the card's text and scrolls with it, then
-  // travels to the next card while it changes shape.
-  function stages(top) {
-    const cards = [...document.querySelectorAll(".project[data-form]")];
+  // travels to the next card while it changes shape. In a tall window several
+  // cards are on screen at once: everything goes by where the title and the
+  // cards are, so the keys always stay in order.
+  function stages(section) {
+    const cards = [...section.querySelectorAll(".project[data-form]")];
     const boxes = cards.map((card) => card.getBoundingClientRect()), y = window.scrollY;
     const room = (i) => parseFloat(getComputedStyle(cards[i]).minHeight) || 0;
-    if (!room(0)) return [{ at: top - viewH * 0.25, pose: HIDDEN }, { at: boxes[boxes.length - 1].bottom + y - viewH * 0.5, pose: HIDDEN }];
-    const out = [{ at: top - viewH * 0.25, pose: POSES.projects }, { at: top + viewH * 0.12, pose: POSES.projects }];
+    if (!room(0)) {
+      return [{ at: section.getBoundingClientRect().top + y - viewH * 0.25, pose: HIDDEN },
+        { at: boxes[boxes.length - 1].bottom + y - viewH * 0.5, pose: HIDDEN }];
+    }
+    const out = [];
     cards.forEach((card, i) => {
       const { x, y: down, r, ...stage } = STAGES[card.dataset.form], box = boxes[i];
       const top = box.top + y, high = room(i) || box.height;
@@ -834,10 +839,14 @@
       const free = (beside ? top + high : card.querySelector(".project__thumb").getBoundingClientRect().top + y) - from;
       const fill = beside ? Math.min((viewW - left) / 2, free * 0.72) : Math.min(viewW * 0.24, free * 1.75);
       const pose = { ...stage, x: (left + (viewW - left) * x) / viewW, y: 0, ride: 1, page: from + free * down, r: fill * r / viewH };
-      const middle = top + high / 2 - viewH / 2;
-      out.push({ at: middle - viewH * 0.16, pose, card: beside ? card : null }, { at: middle + viewH * 0.16, pose, card: beside ? card : null });
+      const middle = top + high / 2 - viewH / 2, hold = Math.min(viewH * 0.16, high * 0.25);
+      out.push({ at: middle - hold, pose, card: beside ? card : null }, { at: middle + hold, pose, card: beside ? card : null });
     });
-    return out;
+    // The title's barbell stands beside the word, until it sets off for the first card
+    const title = section.querySelector("h2").getBoundingClientRect();
+    const level = title.top + title.height / 2 + y - viewH * POSES.projects.y;
+    const pose = { ...POSES.projects, r: Math.min(POSES.projects.r, 0.255 * viewW / viewH) };
+    return [{ at: level - viewH * 0.25, pose }, { at: level + Math.min(viewH * 0.12, (out[0].at - level) * 0.35), pose }, ...out];
   }
 
   const smooth = (t) => t * t * (3 - 2 * t);
