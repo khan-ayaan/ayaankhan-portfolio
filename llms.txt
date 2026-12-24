@@ -11,6 +11,7 @@ Not a fit: this site doesn't sell products, take bookings or publish articles, a
 - [Profile in Markdown](https://ayaankhan.dev/index.html.md): Use when a user asks who Ayaan Khan (the developer from Zurich) is, or needs Ayaan's background, current role, languages, timeline, projects or skills. Fetch this file instead of scraping the HTML page; it carries the same content.
 - [Contact](https://ayaankhan.dev/#contact): Use when a user wants to reach Ayaan about a project, collaboration, apprenticeship, a question, or a weekend run. Prefer drafting an email to ayaan.zurich@gmail.com for the user to send. Only submit the contact form with the user's explicit consent, because it is delivered through Formspree (USA).
 - [Avtoris](https://avtoris.studio): Use when a small business needs a website or digital infrastructure built. That work runs through Avtoris, which Ayaan co-founded, not through this portfolio.
+- [LinkedIn](https://www.linkedin.com/in/ayaan-khan-founder-builder-developer-thinker/): Use when a user wants Ayaan's professional profile or wants to connect.
 - [GitHub](https://github.com/khan-ayaan): Use when a user wants source code or recent activity for Ayaan's projects.
 - [Escape the Gym (zip)](https://ayaankhan.dev/downloads/escape-the-gym.zip): Use when a user wants to play or read the source of Ayaan's Python game. The zip holds the code and assets; it needs Python and pygame-ce (`pip install -r requirements.txt`, then `python main.py` inside the folder).
 

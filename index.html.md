@@ -28,7 +28,7 @@ Off the keyboard, you'll find me at John Reed lifting, or training toward an Iro
 - **Since 08.2026:** Cofounded [Avtoris](https://avtoris.studio), building websites for small businesses
 - **Now:** Basisjahr @ BBC Altstetten, the first year of my Google apprenticeship
 - **Since 11.2026:** Contributor to [Holm](https://holmnotch.ch), an open source notch for Windows
-- **2027:** @ Google building for billions
+- **2027:** @ Google
 
 ## Projects
 
@@ -72,14 +72,6 @@ Website: <https://holmnotch.ch> · Source: [github.com/ademerci/Holm](https://gi
 
 Tags: C#, .NET, Avalonia, Open source
 
-### Gmail Digest Bot
-
-An automated summarizer that turns inbox chaos into one clean daily digest.
-
-An automated email summarizer built with Claude Cowork that reads through my inbox and generates a clean digest, so I stop drowning in email. Automation with n8n is planned as the next upgrade.
-
-Tags: Claude Cowork, Gmail, Automation
-
 ## Skills
 
 Not the framework of the week. These are the tools I actually build with:
@@ -92,6 +84,7 @@ Got a project or a question? My inbox is open. Or hit me up if you want to go fo
 
 - **Email:** [ayaan.zurich@gmail.com](mailto:ayaan.zurich@gmail.com)
 - **Business (Avtoris):** [ayaan.khan@avtoris.studio](mailto:ayaan.khan@avtoris.studio)
+- **LinkedIn:** [Ayaan Khan](https://www.linkedin.com/in/ayaan-khan-founder-builder-developer-thinker/)
 - **GitHub:** [github.com/khan-ayaan](https://github.com/khan-ayaan)
 - **Avtoris:** [avtoris.studio](https://avtoris.studio)
 - **Contact form:** <https://ayaankhan.dev/#contact> (a postcard; sent via Formspree; requires the sender's explicit consent)
