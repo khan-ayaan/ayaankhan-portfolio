@@ -219,6 +219,23 @@ test('the intro cannot leave the page empty', () => {
   assert.ok(html.indexOf('js/ascii-bg.js') < html.indexOf('gsap.min.js'), 'ascii-bg.js comes before the CDN scripts');
 });
 
+test('a first visit does not stand still while the ring is compiled', () => {
+  const engine = read('js/ascii-bg.js');
+  // Asking about a program before it is ready stops the whole page. Only
+  // collect() asks, and only adopt() calls it, once ready() has said yes
+  assert.doesNotMatch(engine, /COMPILE_STATUS/);
+  assert.equal(engine.match(/LINK_STATUS/g).length, 1);
+  assert.match(engine, /COMPLETION_STATUS_KHR/);
+  assert.match(engine, /if \(!field && ready\(\) && !intro\?\.alone\) \{\s*if \(!adopt\(\)\) return;/);
+  // The camera does not wait for it forever, and is home before the intro is cut short
+  const patience = +engine.match(/const PATIENCE = (\d+)/)[1];
+  const [, , duration] = engine.match(/const MOVE = \{ delay: (\d+), duration: (\d+)/);
+  assert.ok(patience + +duration < 5000);
+  // noise() wraps around the table with a bit mask
+  const noise = +engine.match(/const NOISE = (\d+)/)[1];
+  assert.equal(noise & (noise - 1), 0, 'NOISE is a power of two');
+});
+
 test('the intro moves the real headline and nothing else', () => {
   const engine = read('js/ascii-bg.js');
   // startIntro() takes the first text node apart letter by letter

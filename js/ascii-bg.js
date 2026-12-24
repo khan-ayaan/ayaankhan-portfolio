@@ -43,6 +43,7 @@
   const RINGS = 4;
   const QUIET = 10;               // max text areas the field steps back from
   const RIPPLES = 3;
+  const NOISE = 64;               // squares in the table of random numbers, a power of two
   const INTRO = 0.6;              // seconds for the field to come up
   const CONSTRUCTION = 1.9;       // seconds to build the ring on arrival
 
@@ -50,7 +51,9 @@
   // alone, then one camera move takes it to its place while the ring rises
   // above it. Milliseconds; the easing belongs to the camera.
   const RISE = 900, STEP = 38;    // a letter coming up, and the next one after it
+  const UP = 1000;                // by then the last one is within half a pixel of its place
   const MOVE = { delay: 820, duration: 1700, easing: "cubic-bezier(0.6, 0, 0.16, 1)" };
+  const PATIENCE = 2600;          // the longest the headline waits for the ring, on a first visit
 
   const canvas = window.asciiCanvas || document.createElement("canvas");   // made in the head for the intro
   canvas.id = "ascii-bg";
@@ -119,13 +122,18 @@
     picture.src = still.src;
   }
 
+  let broken = false;             // WebGL has given up: nothing starts again
   const giveUp = (why) => {
-    document.documentElement.classList.remove("intro");
-    if (why) console.warn("ascii-bg disabled:", why);
+    broken = true;
+    cancelAnimationFrame(raf);
+    endIntro();
+    document.documentElement.classList.remove("intro");     // also if it never got to start
+    console.warn("ascii-bg disabled:", why);
     canvas.remove();
     document.body.classList.add("no-field");
   };
   if (!gl) { hangPicture(); return; }
+  canvas.style.visibility = "hidden";       // until there is something on it
 
   /* ---------------- Shaders ---------------- */
   const vertexSrc = `#version 300 es
@@ -140,8 +148,12 @@
     #define RINGS ${RINGS}
     #define QUIET ${QUIET}
     #define RIPPLES ${RIPPLES}
+    // Where loops start: always 0, but the compiler can't know. Otherwise it writes
+    // out every round as a copy, and a first visit waits for all of them
+    #define START min(int(uTime), 0)
 
     uniform sampler2D uPrev;
+    uniform sampler2D uNoise;        // random numbers, see noiseTable()
     uniform vec2  uView;
     uniform vec2  uCell;
     uniform float uTime;
@@ -180,11 +192,13 @@
       q += dot(q, q.yzx + 33.33);
       return fract((q.x + q.y) * q.z);
     }
+    // Its square's four corners come from one texel. Calling hash() for them
+    // was a third of the compile time
     float noise(vec2 p) {
-      vec2 i = floor(p), f = fract(p);
+      vec2 f = fract(p);
       vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
-      return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x),
-                 mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+      vec4 c = texelFetch(uNoise, ivec2(floor(p)) & ${NOISE - 1}, 0);
+      return mix(mix(c.x, c.y, u.x), mix(c.z, c.w, u.x), u.y);
     }
 
     /* ---- Terrain ---- */
@@ -234,12 +248,10 @@
       return d;
     }
     vec3 normalAt(vec3 p) {
-      // Four samples around p. A loop the compiler cannot unroll (its start looks
-      // like a variable), or it would copy scene() four times: that alone cost
-      // a first visit half a second
+      // Four samples around p
       vec3 n = vec3(0.0);
       float k;
-      for (int i = min(int(uTime), 0); i < 4; i++) {
+      for (int i = START; i < 4; i++) {
         vec3 e = 2.0 * vec3(((i + 3) >> 1) & 1, (i >> 1) & 1, i & 1) - 1.0;
         n += e * scene(p + 0.004 * e, k);
       }
@@ -371,25 +383,28 @@
       dir = 0.0;
       // Someone stands on the crest, two and a half characters tall
       float fx = (floor((uObject.x - uObject.z * 0.42) / uCell.x) + 0.5) * uCell.x;
-      float up = (P.y - max(max(ridge(fx, 0.0), ridge(fx, 1.0)), ridge(fx, 2.0))) / uCell.y;
+      // The ground under their feet, and the nearest dune in front of this cell
+      float ground = 0.0, j = -1.0, y = 0.0;
+      for (int i = START; i < 3; i++) {
+        ground = max(ground, ridge(fx, float(i)));
+        float top = ridge(P.x, float(i));
+        if (top >= P.y) { j = float(i); y = top; }
+      }
+      float up = (P.y - ground) / uCell.y;
       float beside = abs(P.x - fx) / uCell.x;
       if (up > 0.0 && up < 3.0 && beside < 1.6) return beside < 0.5 ? (up > 2.0 ? 0.55 : 1.0) : 0.0;
-      for (float j = 2.0; j >= 0.0; j -= 1.0) {
-        float y = ridge(P.x, j);
-        float deep = y - P.y;
-        if (deep < 0.0) continue;
-        float slope = (ridge(P.x + 8.0, j) - y) / 8.0;
-        float side = (P.x - uObject.x) / uView.x;
-        float sun = exp(-side * side * 7.0) * (1.0 - 0.24 * j);
-        float toward = clamp(0.5 - slope * sign(side) * 1.6, 0.0, 1.0);
-        float crest = exp(-deep / (uCell.y * 0.8));
-        float face = exp(-deep / (uDune * 0.16)) * toward;
-        // Wind ripples run along the slope
-        float ripple = step(0.62, fract((deep + 5.0 * noise(P / 60.0)) / (uCell.y * 3.0)));
-        if (crest > 0.3 || ripple > 0.5) dir = mod(floor(atan(slope) / 0.7853982 + 0.5), 4.0) + 1.0;
-        return sun * (1.05 * crest + 0.62 * face * (0.30 + ripple)) + 0.07 * ripple * exp(-deep / (uDune * 0.35));
-      }
-      return -1.0;
+      if (j < 0.0) return -1.0;
+      float deep = y - P.y;
+      float slope = (ridge(P.x + 8.0, j) - y) / 8.0;
+      float side = (P.x - uObject.x) / uView.x;
+      float sun = exp(-side * side * 7.0) * (1.0 - 0.24 * j);
+      float toward = clamp(0.5 - slope * sign(side) * 1.6, 0.0, 1.0);
+      float crest = exp(-deep / (uCell.y * 0.8));
+      float face = exp(-deep / (uDune * 0.16)) * toward;
+      // Wind ripples run along the slope
+      float ripple = step(0.62, fract((deep + 5.0 * noise(P / 60.0)) / (uCell.y * 3.0)));
+      if (crest > 0.3 || ripple > 0.5) dir = mod(floor(atan(slope) / 0.7853982 + 0.5), 4.0) + 1.0;
+      return sun * (1.05 * crest + 0.62 * face * (0.30 + ripple)) + 0.07 * ripple * exp(-deep / (uDune * 0.35));
     }
 
     void main() {
@@ -422,10 +437,13 @@
       vec2 T = P + vec2(0.0, -uScroll * 0.22);
       float lift = heat * 0.10 + wave * 0.12;
       float LEVELS = 13.0;
-      float h  = (height(T) + lift) * LEVELS;
-      float hx = (height(T + vec2(6, 0)) + lift) * LEVELS;
-      float hy = (height(T + vec2(0, 6)) + lift) * LEVELS;
-      vec2 grad = vec2(hx - h, hy - h) / 6.0;
+      vec3 hs = vec3(0.0);                   // here, 6 px to the right, 6 px up
+      for (int i = START; i < 3; i++) {
+        vec3 which = vec3(equal(ivec3(i), ivec3(0, 1, 2)));
+        hs += which * (height(T + 6.0 * which.yz) + lift) * LEVELS;
+      }
+      float h = hs.x;
+      vec2 grad = (hs.yz - h) / 6.0;
       float slope = max(length(grad), 1e-4);
       // Exactly one cell wide in every direction, so lines don't break up
       float reachPx = 0.5 * (abs(grad.x) * uCell.x + abs(grad.y) * uCell.y) / slope;
@@ -563,29 +581,65 @@
     }
   `;
 
-  function program(fragmentSrc, names) {
+  /* ---------------- Compiling ----------------
+     On a very first visit the browser needs a second or more for the field's
+     shader (after that it is cached). It works on it in the background, but the
+     first question about the result stops the whole page until it is done. So:
+     hand both over, set everything else up, and only collect them once ready()
+     says so. */
+  const background = gl.getExtension("KHR_parallel_shader_compile");    // not in Firefox
+  const handOver = (fragmentSrc) => {
     const p = gl.createProgram();
     [[gl.VERTEX_SHADER, vertexSrc], [gl.FRAGMENT_SHADER, fragmentSrc]].forEach(([type, src]) => {
       const s = gl.createShader(type);
       gl.shaderSource(s, src);
       gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
       gl.attachShader(p, s);
     });
     gl.bindAttribLocation(p, 0, "position");
     gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    return p;
+  };
+  const programs = [fieldSrc, glyphSrc].map(handOver);
+  gl.flush();
+  const handedOver = performance.now();
+  // Can the ring come in now, without anyone seeing the page stand still?
+  let compiled = 0;
+  function ready() {
+    const now = performance.now(), up = intro?.clock?.currentTime >= UP;
+    // Can't say whether it is done, so asking may mean waiting: let the page
+    // appear first, and in the intro let the letters come up
+    if (!background) return intro ? up : now - handedOver > 100;
+    if (!compiled && programs.every((p) => gl.getProgramParameter(p, background.COMPLETION_STATUS_KHR))) compiled = now;
+    const took = compiled - handedOver;
+    if (!compiled || took < 400) return !!compiled;           // it was cached
+    // The graphics driver now translates it once more, for about a third of that
+    // time. A picture asked for earlier holds up the whole screen for the rest.
+    // Nobody notices while the headline stands alone; everyone else gets the
+    // ring when the driver is through.
+    return intro?.held ? up : now - compiled > Math.min(took * 0.35, 900);
+  }
+
+  let field = null, glyphs = null;          // the programs with their uniforms, once they are ready
+  function collect(p, names) {
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      throw new Error([gl.getProgramInfoLog(p), ...(gl.getAttachedShaders(p) || []).map((s) => gl.getShaderInfoLog(s))].join(" "));
+    }
     const out = { program: p };
     names.forEach((n) => { out[n] = gl.getUniformLocation(p, n); });
     return out;
   }
-
-  let field, glyphs;
-  try {
-    field = program(fieldSrc, ["uPrev", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
-      "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uForm", "uCore", "uCoreEnd", "uMade", "uBead", "uBound", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
-    glyphs = program(glyphSrc, ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
-  } catch (err) { giveUp(err); return; }
+  // Only after resize(). False: WebGL doesn't work here after all
+  function adopt() {
+    try {
+      field = collect(programs[0], ["uPrev", "uNoise", "uView", "uCell", "uTime", "uDt", "uReveal", "uScroll", "uTerrain",
+        "uPointer", "uStir", "uObject", "uGlow", "uCam", "uUnroll", "uShift", "uWide", "uForm", "uCore", "uCoreEnd", "uMade", "uBead", "uBound", "uBuild", "uSwarm", "uDune", "uLight", "uRing", "uQuiet", "uMargin", "uRipple", "uWord", "uBanner"]);
+      glyphs = collect(programs[1], ["uField", "uAtlas", "uInk", "uCellPx", "uName", "uPaper", "uType"]);
+    } catch (err) { giveUp(err); return false; }
+    tellSize();
+    canvas.style.visibility = "";
+    return true;
+  }
 
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -593,7 +647,7 @@
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
 
   /* ---------------- Textures ---------------- */
-  // Units: 0 previous field, 1 atlas, 2 ink lookup
+  // Units: 0 previous field, 1 atlas, 2 ink lookup, 3 the visitor's name, 4 noise
   function texture(unit) {
     const tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + unit);
@@ -605,7 +659,24 @@
   const atlasTex = texture(1);
   const inkTex = texture(2);
   const wordTex = texture(3);
+  texture(4);
+  noiseTable();
   const buffers = [0, 1].map(() => ({ tex: texture(0), fbo: gl.createFramebuffer() }));
+
+  // One texel per square of the grid, with hash() of its four corners: all that
+  // noise() needs. The middle of the table is 0, 0
+  function noiseTable() {
+    const table = new Uint8Array(NOISE * NOISE * 4), last = NOISE - 1;
+    const fract = (v) => v - Math.floor(v), signed = (i) => (i < NOISE / 2 ? i : i - NOISE);
+    for (let y = 0; y < NOISE; y++) for (let x = 0; x < NOISE; x++) {
+      const a = fract(signed(x) * 0.1031), b = fract(signed(y) * 0.1031);
+      const d = a * (b + 33.33) + (a + b) * (a + 33.33);
+      const value = fract((a + b + 2 * d) * (a + d)) * 255 + 0.5;
+      // Every corner belongs to four squares
+      for (let k = 0; k < 4; k++) table[4 * (((y - (k >> 1)) & last) * NOISE + ((x - (k & 1)) & last)) + k] = value;
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, NOISE, NOISE, 0, gl.RGBA, gl.UNSIGNED_BYTE, table);
+  }
 
   // Draw every glyph at cell size, measure its ink, and build the lookup
   // from brightness to the glyph whose real coverage is closest.
@@ -660,13 +731,13 @@
   }
 
   /* ---------------- Size ---------------- */
-  let maxDpr = 2;                 // lowered if the GPU can't keep up
+  let dpr = 1, maxDpr = 2;        // the limit is lowered if the GPU can't keep up
   let viewW = 0, viewH = 0, cols = 0, rows = 0;
   // Character cell in CSS px: finer on small screens, coarser on huge ones,
   // so the ring always has enough characters to read as a ring
   const cellFor = (w) => (w < 600 ? [4, 7] : w < 2200 ? [6, 11] : [8, 14]);
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     viewW = roams ? window.innerWidth : canvas.clientWidth;
     viewH = roams ? window.innerHeight : canvas.clientHeight;
     const [CELL_W, CELL_H] = cellFor(viewW);
@@ -684,9 +755,14 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
     });
+    if (field) tellSize();
+  }
+  function tellSize() {
+    const [cw, ch] = atlasCell;
     gl.useProgram(field.program);
     gl.uniform1i(field.uPrev, 0);
     gl.uniform1i(field.uWord, 3);
+    gl.uniform1i(field.uNoise, 4);
     gl.uniform2f(field.uView, viewW, viewH);
     gl.uniform2f(field.uCell, cw / dpr, ch / dpr);
     gl.uniform1f(field.uMargin, viewW < 600 ? 28 : viewW < 1100 ? 60 : 90);
@@ -1157,9 +1233,28 @@
     const dawn = canvas.animate([{ opacity: 0 }, { opacity: 1 }], { delay: MOVE.delay, duration: 700, easing: "ease-out", fill: "both" });
     intro.parts = [intro.move, dawn, ...late, ...rise];
     root.classList.add("intro-runs");
+    // On a first visit the ring may still be compiling. The camera waits for
+    // it, with the headline alone on the screen
+    if (!field) {
+      intro.clock = rise[rise.length - 1];
+      intro.held = [intro.move, dawn, ...late];
+      intro.held.forEach((a) => a.pause());
+      setTimeout(() => { if (!field) setOff(true); }, PATIENCE);
+    }
     // Anything the visitor does means: get on with it
-    ["pointerdown", "keydown", "wheel", "touchmove", "scroll"].forEach((type) =>
-      window.addEventListener(type, () => intro?.parts?.forEach((a) => a.updatePlaybackRate(5)), { once: true, passive: true }));
+    ["pointerdown", "keydown", "wheel", "touchmove", "scroll"].forEach((type) => window.addEventListener(type, () => {
+      intro?.parts?.forEach((a) => a.updatePlaybackRate(5));
+      setOff(true);
+    }, { once: true, passive: true }));
+  }
+  // The camera may go. Alone if the ring takes too long or the visitor is in a
+  // hurry: then the ring builds itself up after the name has landed.
+  function setOff(alone) {
+    if (!intro?.held) return;
+    const at = Math.min(intro.clock.currentTime, MOVE.delay);
+    intro.held.forEach((a) => { a.currentTime = at; a.play(); });
+    intro.held = null;
+    intro.alone = alone;
   }
   function endIntro(landed) {
     if (!intro) return;
@@ -1314,12 +1409,13 @@
     pointer.stir *= Math.exp(-dt * 9);
   }
 
-  canvas.addEventListener("webglcontextlost", () => { cancelAnimationFrame(raf); giveUp("context lost"); });
+  canvas.addEventListener("webglcontextlost", () => giveUp("context lost"));
 
   let raf = 0;
   // A hosted canvas follows its host's box: rotation, late fonts, an opened
   // Legal section. The address bar moving doesn't change svh, so it's quiet.
   const fits = () => canvas.clientWidth === viewW && canvas.clientHeight === viewH;
+  resize();
 
   /* ---------------- Reduced motion, no graphics chip: one still frame ---------------- */
   if (!live) {
@@ -1333,14 +1429,21 @@
       render(0);
       render(0);
     };
-    still();
-    new ResizeObserver(still).observe(hero);
-    if (document.fonts) document.fonts.ready.then(still);
+    const hang = () => {
+      // og/ needs its picture straight away
+      if (!window.asciiByProcessor && !ready()) { setTimeout(hang, 30); return; }
+      if (!adopt()) return;
+      still();
+      // Late, on a first visit: come in softly instead of popping up
+      if (performance.now() - handedOver > 400) canvas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, easing: "ease-out" });
+      new ResizeObserver(still).observe(hero);
+      if (document.fonts) document.fonts.ready.then(still);
+    };
+    hang();
     return;
   }
 
   /* ---------------- Live loop ---------------- */
-  resize();
   measure();
 
   // Pointer positions are relative to the canvas, which scrolls when hosted
@@ -1389,6 +1492,7 @@
     // 2.4 s the CSS has given up waiting and shows the page.
     const { fontWeight, fontFamily } = getComputedStyle(hero.querySelector(".hero__name"));
     const go = () => {
+      if (!intro) return;                 // WebGL has given up meanwhile
       try {
         if (window.scrollY < 10) startIntro();
         else endIntro();
@@ -1428,15 +1532,16 @@
     if (gap < budget) return;
     last = now;
 
-    // Mostly dropped frames for 120 in a row: draw at a lower resolution.
-    // Gaps over 250 ms are a throttled window, not a slow GPU.
-    if ((awake || !roams) && now - born > 3000 && gap < 250) {
-      counted++;
-      if (gap > budget * 2) slow++;
-      if (counted >= 120) {
-        if (slow > 60 && maxDpr > 1) { maxDpr = maxDpr > 1.5 ? 1.5 : 1; resize(); }
-        slow = counted = 0;
-      }
+    // Compiled: from now on there is a ring, and it starts from nothing. If the
+    // camera is waiting, it sets off as soon as the first picture is really
+    // drawn (the canvas is still see-through then).
+    if (!field && ready() && !intro?.alone) {
+      if (!adopt()) return;
+      born = now;
+      awakeUntil = now + CONSTRUCTION * 1000 + 2500;
+    } else if (field && intro?.held) {
+      if (gl.getSyncParameter(intro.first, gl.SYNC_STATUS) !== gl.SIGNALED) return;
+      setOff(false);
     }
 
     // The ring starts with the camera and closes when the name lands
@@ -1446,6 +1551,18 @@
       buildClock = 0;
       awakeUntil = now + 3500;
       if (at === 1) endIntro(true);
+    }
+    if (!field) return;
+
+    // Mostly dropped frames for 120 in a row: draw at a lower resolution.
+    // Gaps over 250 ms are a throttled window, not a slow GPU.
+    if ((awake || !roams) && now - born > 3000 && gap < 250) {
+      counted++;
+      if (gap > budget * 2) slow++;
+      if (counted >= 120) {
+        if (slow > 60 && maxDpr > 1) { maxDpr = maxDpr > 1.5 ? 1.5 : 1; resize(); }
+        slow = counted = 0;
+      }
     }
 
     // On phones the mark waits until the footer fills most of the screen,
@@ -1458,6 +1575,7 @@
       if (buildClock === 1 && current) ripples[0] = { x: current.x * viewW, y: current.y * viewH, at: time };
     }
     render(Math.min(gap / 1000, 0.05));
+    if (intro?.held) { intro.first = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
   }
   raf = requestAnimationFrame(frame);
 
@@ -1466,8 +1584,10 @@
     const letters = [...detail.name.normalize("NFC").toUpperCase()]
       .filter((c) => /[\p{L}\p{N} '-]/u.test(c)).join("").trim().replace(/\s+/g, " ");
     visitor = letters ? [...letters].slice(0, NAME_MAX - 1).concat(" ") : [];
-    gl.useProgram(glyphs.program);
-    gl.uniform1i(glyphs.uName, visitor.length);
+    if (field) {
+      gl.useProgram(glyphs.program);
+      gl.uniform1i(glyphs.uName, visitor.length);
+    }
     buildAtlas(...atlasCell);
     awakeUntil = performance.now() + 2500;
     if (detail.build || detail.show || !letters) { word = visitor.join("").trim(); drawWord(); }
@@ -1483,6 +1603,7 @@
   // them is on screen, builds up again there, and stops in between.
   if (!roams) {
     const scenes = new IntersectionObserver((entries) => {
+      if (broken) return;
       entries.forEach((e) => {
         e.target.inView = e.isIntersecting;
         if (e.target !== finale) return;
@@ -1514,7 +1635,7 @@
 
   document.addEventListener("visibilitychange", () => {
     cancelAnimationFrame(raf);
-    if (document.hidden || !onScreen) return;
+    if (document.hidden || !onScreen || broken) return;
     last = performance.now();
     raf = requestAnimationFrame(frame);
   });
