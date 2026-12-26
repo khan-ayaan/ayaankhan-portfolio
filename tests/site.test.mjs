@@ -38,6 +38,11 @@ test('JSON-LD describes the site owner as a Person', () => {
   assert.equal(person.url, `${SITE}/`);
   assert.ok(person.description.length > 20);
   assert.ok(person.sameAs.includes('https://github.com/khan-ayaan'));
+  // Every profile named to Google is also linked on the page and in the files for agents
+  for (const url of person.sameAs) {
+    assert.ok(html.includes(`href="${url}"`), `not linked: ${url}`);
+    for (const f of ['index.html.md', 'llms.txt']) assert.ok(read(f).includes(url), `${f} misses ${url}`);
+  }
   for (const image of person.image) assertResolves(image, 'JSON-LD image');
   // Google: structured data has to match what visitors can read
   for (const { name } of person.worksFor) assert.match(html, new RegExp(`<li><span>\\w+</span>[^\\n]*${name}`), `${name} is not in the About facts`);
@@ -126,7 +131,7 @@ test('index.html.md mirrors the homepage content', () => {
   assert.equal(sections.length, 5);
   for (const s of sections) assert.ok(md.includes(`\n## ${s}\n`), `Markdown missing section ${s}`);
   const projects = [...html.matchAll(/<h3 class="project__title"><button[^>]*>([^<]+)<\/button><\/h3>/g)].map((m) => m[1]);
-  assert.equal(projects.length, 5);
+  assert.equal(projects.length, 4);
   for (const p of projects) assert.ok(md.includes(`\n### ${p}\n`), `Markdown missing project ${p}`);
   for (const [, url] of md.matchAll(/\]\((https:\/\/ayaankhan\.dev[^)]*)\)|<(https:\/\/ayaankhan\.dev[^>]*)>/g)) {
     if (url) assertResolves(url, 'index.html.md');
@@ -141,7 +146,7 @@ test('every local href/src/srcset in index.html points at a real file', () => {
 
 test('project accordions: toggle inside the heading, body hidden until found', () => {
   const cards = html.split('<article class="project').slice(1);
-  assert.equal(cards.length, 5);
+  assert.equal(cards.length, 4);
   for (const card of cards) {
     assert.match(card, /<h3 class="project__title"><button type="button" class="project__toggle" aria-expanded="false">/);
     assert.match(card, /<div class="project__body-inner" hidden="until-found">/);
@@ -171,7 +176,7 @@ test('versioned CDN scripts carry Subresource Integrity', () => {
 
 test('decoding images sit in a .frame, and effect scripts load', () => {
   const imgs = [...html.matchAll(/<img [^>]*data-decode[^>]*>/g)];
-  assert.equal(imgs.length, 6, 'portrait + 5 projects');
+  assert.equal(imgs.length, 5, 'portrait + 4 projects');
   for (const m of imgs) {
     const box = html.slice(0, m.index).match(/<div class="([^"]*)"[^>]*>(?:(?!<div)[\s\S])*$/);
     assert.match(box[1], /(^| )frame( |$)/, `decode.js needs a .frame around ${m[0]}`);

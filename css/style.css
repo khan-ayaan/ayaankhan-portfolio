@@ -382,10 +382,12 @@ button.btn:disabled { cursor: progress; }
 }
 .about__lead strong { font-weight: inherit; }
 
-.github-link { gap: 0.8rem; margin-top: clamp(2rem, 3vw, 3rem); padding-left: 1.2rem; }
-.github-link img { filter: invert(1); }
+.about__profiles { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: clamp(2rem, 3vw, 3rem); }
+.github-link { gap: 0.8rem; padding-left: 1.2rem; }
+/* brightness(0) first: LinkedIn's mark comes in blue */
+.github-link img { filter: brightness(0) invert(1); }
 .github-link img { transition: filter 0.3s ease; }
-.github-link.is-hot img { filter: none; }
+.github-link.is-hot img { filter: brightness(0); }
 
 .about__grid {
   display: grid;
@@ -504,10 +506,10 @@ button.btn:disabled { cursor: progress; }
 
 /* ============ Projects ============ */
 /* The first three get a row each: a big shot, and its text beside it. The
-   others (.project--small) share one row of three below them. */
+   others (.project--small) share one row of two below them. */
 .projects {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: clamp(1.5rem, 2.5vw, 2.75rem);
   border-bottom: 1px solid var(--line);
 }
@@ -607,7 +609,7 @@ button.btn:disabled { cursor: progress; }
   filter: grayscale(1);
   transition: filter 0.5s ease;
 }
-/* Light-theme screenshots (e.g. the Gmail inbox) would glare on the dark
+/* Light-theme screenshots (e.g. Oratis) would glare on the dark
    page, so they're also dimmed at rest; hover still shows them as-is. */
 .project__thumb--light img { filter: grayscale(1) brightness(0.55) contrast(1.1); }
 /* An open card keeps its colors: phones have no hover */
@@ -990,7 +992,8 @@ button.btn:disabled { cursor: progress; }
   column-gap: clamp(2rem, 5vw, 6rem);
   margin-top: clamp(3.5rem, 6vw, 6rem);
 }
-.contact__links .contact__link:nth-last-child(-n + 2) { border-bottom: 1px solid var(--line); }
+/* Five links in two columns: the last one has a row to itself */
+.contact__links .contact__link:last-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
 
 .contact__link {
   display: grid;
@@ -1132,7 +1135,6 @@ button.btn:disabled { cursor: progress; }
 
 @media (max-width: 760px) {
   .postcard__sheet, .contact__links { grid-template-columns: minmax(0, 1fr); }
-  .contact__links .contact__link:nth-last-child(2) { border-bottom: 0; }
   .postcard__picture { min-height: 30rem; }
   .letter { padding: 2rem 0.6rem 1.5rem; }
   .letter__hello { min-height: 4.25rem; }
