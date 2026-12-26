@@ -14,7 +14,7 @@ On the side, I'm cofounder of [Avtoris](https://avtoris.studio). We help small b
 
 I'm also a contributor to [Holm](https://holmnotch.ch), an open source notch for Windows in the style of the Dynamic Island ([source on GitHub](https://github.com/ademerci/Holm)).
 
-Off the keyboard, you'll find me at John Reed lifting, or training toward an Ironman.
+Off the keyboard, you'll find me at John Reed lifting, training toward an Ironman, or out taking photos. I post them on [Unsplash](https://unsplash.com/@pixel_rush07), free for anyone to use.
 
 - **Work:** Google · Software engineering apprentice
 - **Base:** Zurich, Switzerland
@@ -86,6 +86,7 @@ Got a project or a question? My inbox is open. Or hit me up if you want to go fo
 - **Business (Avtoris):** [ayaan.khan@avtoris.studio](mailto:ayaan.khan@avtoris.studio)
 - **LinkedIn:** [Ayaan Khan](https://www.linkedin.com/in/ayaan-khan-founder-builder-developer-thinker/)
 - **GitHub:** [github.com/khan-ayaan](https://github.com/khan-ayaan)
+- **Unsplash:** [@pixel_rush07](https://unsplash.com/@pixel_rush07)
 - **Avtoris:** [avtoris.studio](https://avtoris.studio)
 - **Contact form:** <https://ayaankhan.dev/#contact> (a postcard; sent via Formspree; requires the sender's explicit consent)
 
