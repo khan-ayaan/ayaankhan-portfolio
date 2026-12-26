@@ -172,7 +172,7 @@
     uniform vec4  uForm[RINGS];      // each ring's outline: a box (half x, half z), its corner radius, how far it is filled inwards
     uniform vec4  uCore;             // the core: one end of a segment, radius
     uniform vec3  uCoreEnd;          // the other end
-    uniform vec4  uMade[RINGS];      // what each ring has become: barbell, slides, trio, notch
+    uniform vec4  uMade[RINGS];      // what each ring has become: slides, barbell, trio, notch
     uniform float uBead;             // size of the beads riding on the rings, 0..1
     uniform float uBound;            // radius of a sphere around all of it
     uniform vec4  uBuild;            // how much of each ring stands, 0..1
@@ -299,7 +299,7 @@
       vec3 p = ro + rd * t;
       vec3 n = normalAt(p);
       // The core glows by itself; as the bar of the barbell it is steel
-      if (id > 8.5) return mix(1.0, (0.30 + 0.75 * max(dot(n, uLight), 0.0)) * smoothstep(0.004, 0.05, graze), uMade[0].x);
+      if (id > 8.5) return mix(1.0, (0.30 + 0.75 * max(dot(n, uLight), 0.0)) * smoothstep(0.004, 0.05, graze), uMade[0].y);
 
       float key  = max(dot(n, uLight), 0.0);
       float spec = pow(max(dot(reflect(-uLight, n), -rd), 0.0), 14.0);
@@ -336,7 +336,7 @@
         float skin = plain;
         bool face = abs(q.y) > uWide[k] - 0.012;          // a flat side, not the edge around it
         vec2 half2d = form.xy + form.z + 0.018;
-        if (is.x > 0.5) {
+        if (is.y > 0.5) {
           // Weight plates: a raised rim, a sunk ring with three grips, a hub
           float rho = length(q.xz) / half2d.x;
           if (face) {
@@ -350,11 +350,11 @@
           vec2 e = abs(q.xz) - form.xy;
           float edge = form.z + 0.018 - length(max(e, 0.0)) - min(max(e.x, e.y), 0.0);
           float lit = 1.0;
-          if (is.y > 0.5) lit = 0.92 * slide(at2d.x, -at2d.y, float(k));
+          if (is.x > 0.5) lit = 0.92 * slide(at2d.x, -at2d.y, float(k));
           else if (k == 0) lit = 0.85 * step(-0.68, at2d.x) * step(abs(-at2d.y - 0.25), 0.13) * step(at2d.x, -0.12)
                                + 0.45 * step(-0.68, at2d.x) * step(abs(-at2d.y + 0.27), 0.13) * step(at2d.x, -0.34);
           skin = max(0.13 + 0.10 * key, lit);
-          if (is.y > 0.5 || k == 0) skin = max(skin, 0.75 * step(edge, 0.030));
+          if (is.x > 0.5 || k == 0) skin = max(skin, 0.75 * step(edge, 0.030));
         } else skin = 0.62 + 0.5 * key;
         lum = mix(lum, skin, made);
       }
@@ -799,13 +799,13 @@
      strand, mark and gather are waypoints between sections, see measure().
 
      In between, at Projects, the same rings become the projects themselves:
-     see FORMS and STAGES. The pose below is the title's: the barbell, big. */
+     see FORMS and STAGES. The pose below is the title's: the slides, big. */
   const POSES = {
     top:      { x: 0.56, y: 0.40, r: 0.60, glow: 1.35, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.5,  lens: 2.5, rise: 0,     build: 1, dune: 0.38, unroll: 0, turn: 0, logo: 0 },
     about:    { x: 0.66, y: 0.50, r: 0.60, glow: 0.55, align: 0.1,  pitch: 0.30, terrain: 0.7,  cam: 0.15, lens: 2.0, rise: -0.24, build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     timeline: { x: 0.80, y: 0.52, r: 0.62, glow: 0.8,  align: 1,    pitch: 0.98, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     strand:   { x: 0.62, y: 0.50, r: 0.66, glow: 0.95, align: 1,    pitch: 1.57, terrain: 0.55, cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
-    projects: { x: 0.76, y: 0.46, r: 0.50, glow: 1.1,  align: 1,    pitch: 1.57, terrain: 0.6,  cam: 3.0,  lens: 3.0, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0.75, logo: 0, gym: 1 },
+    projects: { x: 0.78, y: 0.46, r: 0.29, glow: 1.1,  align: 1,    pitch: 1.57, terrain: 0.6,  cam: 4.6,  lens: 4.6, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0.75, logo: 0, slides: 1 },
     skills:   { x: 0.94, y: 0.34, r: 0.46, glow: 0.55, align: 0.4,  pitch: 0.60, terrain: 0.8,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 0, turn: 0, logo: 0 },
     contact:  { x: 0.50, y: 0.50, r: 0.44, glow: 0.2,  align: 1,    pitch: 1.57, terrain: 0.7,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0.75, logo: 0 },
     mark:     { x: 0.50, y: 0.50, r: 0.50, glow: 1.7,  align: 1,    pitch: 1.57, terrain: 0.4,  cam: 4.2,  lens: 4.2, rise: 0,     build: 1, dune: 0, unroll: 1, turn: 0, logo: 1 },
@@ -813,14 +813,14 @@
     finale:   { x: 0.50, y: 0.46, r: 0.60, glow: 1.45, align: 0,    pitch: 0.34, terrain: 0,    cam: 2.3,  lens: 2.3, rise: 0,     build: 1, dune: 0.2, unroll: 0, turn: 0, logo: 0 },
   };
   // Narrow windows have no room beside the cards: there it hides, as on phones
-  const HIDDEN = { ...POSES.projects, x: 0.50, y: 1.30, r: 0.60, glow: 0, gym: 0 };
+  const HIDDEN = { ...POSES.projects, x: 0.50, y: 1.30, r: 0.60, glow: 0, slides: 0 };
   // What stands next to each card, by its data-form. x and y are shares of the
   // free space there, r is a share of what would fill it.
   const STAGES = {
-    gym:    { ...POSES.projects, x: 0.45, y: 0.46, r: 0.92 },
-    slides: { ...POSES.projects, x: 0.46, y: 0.50, r: 0.90, cam: 4.6, lens: 4.6, gym: 0, slides: 1 },
-    trio:   { ...POSES.projects, x: 0.47, y: 0.50, r: 0.68, cam: 4.6, lens: 4.6, gym: 0, trio: 1 },
-    notch:  { ...POSES.projects, x: 0.50, y: 0.54, r: 1.00, cam: 4.6, lens: 4.6, gym: 0, notch: 1 },
+    slides: { ...POSES.projects, x: 0.46, y: 0.50, r: 0.90 },
+    gym:    { ...POSES.projects, x: 0.45, y: 0.46, r: 0.92, cam: 3.0, lens: 3.0, slides: 0, gym: 1 },
+    trio:   { ...POSES.projects, x: 0.47, y: 0.50, r: 0.68, slides: 0, trio: 1 },
+    notch:  { ...POSES.projects, x: 0.50, y: 0.54, r: 1.00, slides: 0, notch: 1 },
   };
   // Every pose has every number, so any two of them can be blended. ride: how
   // much it scrolls along with the page, page: where it stands there (px).
@@ -923,10 +923,10 @@
       const middle = top + high / 2 - viewH / 2, hold = Math.min(viewH * 0.16, high * 0.25);
       out.push({ at: middle - hold, pose, card: beside ? card : null }, { at: middle + hold, pose, card: beside ? card : null });
     });
-    // The title's barbell stands beside the word, until it sets off for the first card
+    // The title's slides stand beside the word, until they set off for the first card
     const title = section.querySelector("h2").getBoundingClientRect();
     const level = title.top + title.height / 2 + y - viewH * POSES.projects.y;
-    const pose = { ...POSES.projects, r: Math.min(POSES.projects.r, 0.255 * viewW / viewH) };
+    const pose = { ...POSES.projects, r: Math.min(POSES.projects.r, 0.15 * viewW / viewH) };
     return [{ at: level - viewH * 0.25, pose }, { at: level + Math.min(viewH * 0.12, (out[0].at - level) * 0.35), pose }, ...out];
   }
 
@@ -1062,7 +1062,7 @@
     },
   };
 
-  const MADE = ["gym", "slides", "trio", "notch"];      // their order in uMade
+  const MADE = ["slides", "gym", "trio", "notch"];      // their order in uMade
 
   // Square the axes of a blended rotation up again
   function squared(m) {

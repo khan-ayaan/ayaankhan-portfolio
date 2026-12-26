@@ -1,6 +1,6 @@
 # Ayaan Khan
 
-> Software developer from Zurich, Switzerland. Cofounder of Avtoris and software engineering apprentice at Google.
+> Software developer from Zurich, Switzerland. Cofounder and CTO of Avtoris and software engineering apprentice at Google.
 
 This is the Markdown version of <https://ayaankhan.dev/>. Guidance for AI agents: <https://ayaankhan.dev/llms.txt>.
 
@@ -10,7 +10,7 @@ Born in India, raised in Zurich since I was 9. I switch between **German, Swiss 
 
 I'm a software engineering apprentice at **Google** (Applikationsentwickler EFZ). The first year is basic training at BBC. From 2027 I build at Google.
 
-On the side, I'm cofounder of [Avtoris](https://avtoris.studio). We help small businesses build their digital infrastructure, starting with a website that actually works for them.
+On the side, I'm cofounder and CTO of [Avtoris](https://avtoris.studio). We help small businesses build their digital infrastructure, starting with a website that actually works for them.
 
 I'm also a contributor to [Holm](https://holmnotch.ch), an open source notch for Windows in the style of the Dynamic Island ([source on GitHub](https://github.com/ademerci/Holm)).
 
@@ -19,8 +19,8 @@ Off the keyboard, you'll find me at John Reed lifting, training toward an Ironma
 - **Work:** Google · Software engineering apprentice
 - **Base:** Zurich, Switzerland
 - **Languages:** German, Swiss German, English, Hindi/Urdu
-- **Building:** [Avtoris](https://avtoris.studio) · Cofounder
-- **Open source:** [Holm](https://github.com/ademerci/Holm) · Contributor
+- **Building:** [Avtoris](https://avtoris.studio) · Cofounder and CTO
+- **Open source:** [Holm](https://github.com/ademerci/Holm) · Contributor; [Unsplash](https://unsplash.com/@pixel_rush07) · Free photos
 
 ## Timeline
 
@@ -28,19 +28,9 @@ Off the keyboard, you'll find me at John Reed lifting, training toward an Ironma
 - **Since 08.2026:** Cofounded [Avtoris](https://avtoris.studio), building websites for small businesses
 - **Now:** Basisjahr @ BBC Altstetten, the first year of my Google apprenticeship
 - **Since 11.2026:** Contributor to [Holm](https://holmnotch.ch), an open source notch for Windows
-- **2027:** @ Google
+- **2027:** Moving from BBC to Google for the rest of my apprenticeship
 
 ## Projects
-
-### Escape the Gym
-
-A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.
-
-My project for the «Einstieg Programmierung» module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.
-
-Play in the browser: press Play on the project card at <https://ayaankhan.dev/#projects>. The browser version is a JavaScript port with the same rules and art. Python original: [escape-the-gym.zip](https://ayaankhan.dev/downloads/escape-the-gym.zip) (104 KB). Needs Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run `python main.py` in the folder. Gameplay preview: <https://ayaankhan.dev/img/project-escape-the-gym-play.webp>
-
-Tags: Python, pygame CE, OOP
 
 ### Oratis
 
@@ -52,15 +42,25 @@ Try it: <https://trio.ayaankhan.dev> · Source: [github.com/khan-ayaan/oratis](h
 
 Tags: JavaScript, IndexedDB, Cloudflare
 
+### Escape the Gym
+
+A pixel art game in Python: collect 100 power, dodge three gym monsters, escape. Play it right here.
+
+My project for the «Einstieg Programmierung» module at BBC, built with pygame Community Edition. You're locked in the gym and the door only opens at 100 power, which you earn by holding E at the machines. The Cardio Ghost, Deadlift Demon and Leg Day Monster chase you once you're in sight and drain your power on contact. The fastest escapes make the top 5 leaderboard. Pixel art by my sister Zaara.
+
+Play in the browser: press Play on the project card at <https://ayaankhan.dev/#projects>. The browser version is a JavaScript port with the same rules and art. Python original: [escape-the-gym.zip](https://ayaankhan.dev/downloads/escape-the-gym.zip) (104 KB). Needs Python (tested on 3.14): unzip, install the requirements as the README inside shows, then run `python main.py` in the folder. Gameplay preview: <https://ayaankhan.dev/img/project-escape-the-gym-play.webp>
+
+Tags: Python, pygame CE, OOP
+
 ### Trio
 
-One coding job split across three AI tools, each doing the part it's cheapest or best at.
+A multi-agent coding harness: one model plans, a second builds, a third reviews, each on its own quota.
 
-Claude Code plans, writes the briefs and signs off. Google's Antigravity writes the code. OpenAI's Codex reviews it, takes over bugs that get stuck and draws the images. Briefs are files, not chat, and neither worker can commit, push or delete anything. Trio is two Claude Code skills plus a PowerShell helper, and a build log records who did what, mistakes included.
+An orchestration layer over three coding agents. Claude Code is the architect: it writes file-based briefs with a fixed scope and acceptance criteria, and checks every review finding against the code. Google's Antigravity is the builder, running headless. OpenAI's Codex reviews in a read-only sandbox and is the escalation path once the builder fails the same bug twice. The PowerShell harness wraps both CLIs, routes each job to its own model and reasoning effort, fails a build on denied tool calls, and logs every run as JSONL for a live dashboard. Commits, pushes and deploys stay with the human in the loop.
 
 Source: [github.com/khan-ayaan/trio](https://github.com/khan-ayaan/trio)
 
-Tags: Claude Code, PowerShell, AI workflows
+Tags: Agent orchestration, PowerShell, Claude Code
 
 ### Holm
 
