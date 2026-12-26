@@ -992,8 +992,8 @@ button.btn:disabled { cursor: progress; }
   column-gap: clamp(2rem, 5vw, 6rem);
   margin-top: clamp(3.5rem, 6vw, 6rem);
 }
-/* Five links in two columns: the last one has a row to itself */
-.contact__links .contact__link:last-child { grid-column: 1 / -1; border-bottom: 1px solid var(--line); }
+/* Two columns: both links of the last row close the list */
+.contact__links .contact__link:nth-last-child(-n + 2) { border-bottom: 1px solid var(--line); }
 
 .contact__link {
   display: grid;
@@ -1135,6 +1135,7 @@ button.btn:disabled { cursor: progress; }
 
 @media (max-width: 760px) {
   .postcard__sheet, .contact__links { grid-template-columns: minmax(0, 1fr); }
+  .contact__links .contact__link:nth-last-child(2) { border-bottom: 0; }
   .postcard__picture { min-height: 30rem; }
   .letter { padding: 2rem 0.6rem 1.5rem; }
   .letter__hello { min-height: 4.25rem; }

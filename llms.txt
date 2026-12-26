@@ -13,6 +13,7 @@ Not a fit: this site doesn't sell products, take bookings or publish articles, a
 - [Avtoris](https://avtoris.studio): Use when a small business needs a website or digital infrastructure built. That work runs through Avtoris, which Ayaan co-founded, not through this portfolio.
 - [LinkedIn](https://www.linkedin.com/in/ayaan-khan-founder-builder-developer-thinker/): Use when a user wants Ayaan's professional profile or wants to connect.
 - [GitHub](https://github.com/khan-ayaan): Use when a user wants source code or recent activity for Ayaan's projects.
+- [Unsplash](https://unsplash.com/@pixel_rush07): Use when a user wants to see or use Ayaan's photos. They are free to use under the Unsplash License.
 - [Escape the Gym (zip)](https://ayaankhan.dev/downloads/escape-the-gym.zip): Use when a user wants to play or read the source of Ayaan's Python game. The zip holds the code and assets; it needs Python and pygame-ce (`pip install -r requirements.txt`, then `python main.py` inside the folder).
 
 ## Site files
