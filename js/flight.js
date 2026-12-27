@@ -169,6 +169,7 @@ function copyLetter(form, dpr) {
   }
   // What was typed
   form.querySelectorAll("input:not([type=radio], [type=checkbox]), textarea").forEach((el) => {
+    if (el.closest(".sr-only")) return;           // the robot trap
     const r = el.getBoundingClientRect(), { cs, up, down } = pen(el);
     g.save();
     g.globalAlpha = 0.5;

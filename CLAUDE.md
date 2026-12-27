@@ -133,6 +133,7 @@ A white postcard, the one light surface on the page. `.postcard` redefines the c
 - The card tilts in with a CSS scroll-driven animation. **Never add `.reveal` to it**: GSAP would bake the tilt into its own transform and the card stays crooked. `#contact` clips sideways, or the tilted card makes the page wider than a phone.
 - "Merci", the paper plane and the postmark come only after Formspree has accepted the message. On an error the text stays in the form.
 - `js/flight.js` is the plane: `copyLetter()` draws the filled form onto a texture, `pieces()` cuts the sheet along the creases of a classic dart, `folded()` turns each piece about its crease, `SCORE` holds the timing. `postcard.js` carries on with the same plane in ASCII. `body.letter-flies` pauses the ring meanwhile. **If the look of the form changes, change `copyLetter()` too**: at `fly.at(0)` the copy must lie exactly on the real form (`fly.at(seconds)` freezes the flight, `fly.go()` lets it run on). Without WebGL2, with reduced motion or in a hidden tab the letter is simply stamped.
+- **The robot trap** is the hidden `homepage` field. The owner wants to see every message, so nothing is ever thrown away: `contact.js` only puts "[Robot?]" in the email's subject. Never name it `_gotcha` (Formspree deletes those silently), and hide it with `.sr-only`, not `display: none`, which robots recognise.
 - Every field sent must be named in the Legal & Privacy text, and the consent checkbox must stay (see the comment in `index.html`).
 
 ## Ring from a name
