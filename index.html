@@ -38,7 +38,7 @@
         "isPartOf": { "@id": "https://ayaankhan.dev/#website" },
         "mainEntity": { "@id": "https://ayaankhan.dev/#person" },
         "primaryImageOfPage": "https://ayaankhan.dev/Ayaan_Portrait.webp",
-        "dateModified": "2026-12-26T18:00:00+01:00"
+        "dateModified": "2026-12-27T20:00:00+01:00"
       },
       {
         "@type": "Person",
@@ -409,6 +409,12 @@
             </fieldset>
             <label class="letter__message"><span>Here's the thing:</span>
               <textarea name="message" rows="3" required placeholder="write as you talk"></textarea></label>
+            <!-- A trap: nobody sees this box, but spam robots fill in every one they
+                 find. Such a message still arrives, with a warning (js/contact.js).
+                 Don't rename it to _gotcha: Formspree deletes those silently. -->
+            <div class="sr-only" aria-hidden="true">
+              <label>Leave this empty <input type="text" name="homepage" tabindex="-1" autocomplete="off"></label>
+            </div>
             <label class="letter__line"><span>Write me back at</span>
               <input type="email" name="email" required autocomplete="email" placeholder="you@example.com"></label>
             <!-- Formspree isn't Swiss-U.S. DPF certified, so the US transfer rests on
@@ -487,7 +493,8 @@
         solely to deliver your message to me. Formspree is not certified under the Data Privacy
         Framework between Switzerland and the US, so this transfer to the US is based on your explicit consent
         (Art. 17 para. 1 lit. a FADP), which you give with the checkbox in the form. If you'd rather
-        not, simply email me directly instead.</p>
+        not, simply email me directly instead. The form also has a hidden field that people never see.
+        Spam robots fill it in, and what they write there is sent along, so I can recognise them.</p>
         <p><strong>Your rights</strong><br>
         Under the Swiss Federal Act on Data Protection (FADP), you can request access to,
         correction of, or deletion of any data concerning you by contacting the address above, and
@@ -507,7 +514,7 @@
   <script defer src="js/hero-text.js?v=05cb1626"></script>
   <script defer src="js/decode.js?v=a5691303"></script>
   <script defer src="js/postcard.js?v=ff64605a"></script>
-  <script defer src="js/contact.js?v=092c6e9b"></script>
+  <script defer src="js/contact.js?v=959ebf72"></script>
   <script defer src="js/buttons.js?v=0609d35f"></script>
   <script defer src="js/main.js?v=abcb2b0a"></script>
 </body>

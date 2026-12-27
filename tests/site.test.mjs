@@ -307,3 +307,14 @@ test('404.html is noindex, root-absolute, and points agents to the docs', () => 
 test('.nojekyll keeps GitHub Pages serving the .md files raw', () => {
   assert.ok(existsSync(join(root, '.nojekyll')));
 });
+
+test('the robot trap is out of reach for people and never loses a message', () => {
+  const trap = html.match(/<div class="sr-only" aria-hidden="true">\s*<label>[^<]*(<input [^>]*name="homepage"[^>]*>)/);
+  assert.ok(trap, 'the hidden field is gone or visible');
+  assert.match(trap[1], / tabindex="-1"/);
+  assert.match(trap[1], / autocomplete="off"/);      // or the browser fills it in for a person
+  assert.doesNotMatch(trap[1], / required| value=/);
+  // Formspree silently deletes everything with a filled _gotcha
+  assert.doesNotMatch(html, /name="_gotcha"/);
+  assert.match(read('js/contact.js'), /data\.set\("subject", "\[Robot\?\]/);
+});

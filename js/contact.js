@@ -108,7 +108,7 @@
 
   /* ---------- The letter folds itself and flies (js/flight.js) ---------- */
   const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const loadFlight = () => import("./flight.js?v=879d08b7");
+  const loadFlight = () => import("./flight.js?v=c20bcdd7");
   form.addEventListener("focusin", () => { if (!calm.matches) loadFlight().catch(() => {}); }, { once: true });
 
   // In the picture, the figure catches the plane and thanks
@@ -143,6 +143,14 @@
   }
 
   /* ---------- Sending (Formspree, AJAX) ---------- */
+  // The trap: only a robot fills in the box nobody can see. Its message is
+  // delivered like any other, but the subject of the email says so.
+  function letter() {
+    const data = new FormData(form);
+    if (data.get("homepage")) data.set("subject", "[Robot?] Message from ayaankhan.dev");
+    else data.delete("homepage");
+    return data;
+  }
   const SPIN = "|/-\\";           // what a terminal shows while it works
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -155,7 +163,7 @@
     try {
       const res = await fetch(form.action, {
         method: "POST",
-        body: new FormData(form),
+        body: letter(),
         headers: { Accept: "application/json" },
       });
       if (!res.ok) throw new Error("Formspree rejected the request");
